@@ -37,6 +37,20 @@ class AttendanceRecord(models.Model):
         default=Decimal('0.00'),
     )
     ip_address = models.CharField(_('IP address'), max_length=45, blank=True)
+    latitude = models.DecimalField(
+        _('latitude'),
+        max_digits=12,
+        decimal_places=7,
+        null=True,
+        blank=True,
+    )
+    longitude = models.DecimalField(
+        _('longitude'),
+        max_digits=12,
+        decimal_places=7,
+        null=True,
+        blank=True,
+    )
     notes = models.TextField(_('notes'), blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

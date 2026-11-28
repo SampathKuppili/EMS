@@ -112,40 +112,40 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     ...(isManager
       ? [
-          {
-            title: 'Team Management',
-            items: [
-              {
-                label: 'Approval Inbox',
-                to: '/approvals',
-                icon: CheckCheck,
-                badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : undefined,
-                badgeColor: 'bg-amber-100 text-amber-800 font-bold',
-              },
-              { label: 'Team Calendar', to: '/calendar', icon: CalendarDays },
-              { label: 'Analytics & Reports', to: '/reports', icon: BarChart3 },
-            ],
-          },
-        ]
+        {
+          title: 'Team Management',
+          items: [
+            {
+              label: 'Approval Inbox',
+              to: '/approvals',
+              icon: CheckCheck,
+              badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : undefined,
+              badgeColor: 'bg-amber-100 text-amber-800 font-bold',
+            },
+            { label: 'Team Calendar', to: '/calendar', icon: CalendarDays },
+            { label: 'Analytics & Reports', to: '/reports', icon: BarChart3 },
+          ],
+        },
+      ]
       : []),
     ...(isHR
       ? [
-          {
-            title: 'Administration',
-            items: [
-              {
-                label: 'Admin & HR Management',
-                icon: ShieldCheck,
-                children: [
-                  { label: 'Departments', to: '/hr/departments', icon: Building },
-                  { label: 'Employees', to: '/hr/employees', icon: Users },
-                  { label: 'Holidays', to: '/hr/holidays', icon: CalendarDays },
-                  { label: 'Leave Policies', to: '/hr/leave-policies', icon: Briefcase },
-                ],
-              },
-            ],
-          },
-        ]
+        {
+          title: 'Administration',
+          items: [
+            {
+              label: 'Admin & HR Management',
+              icon: ShieldCheck,
+              children: [
+                { label: 'Departments', to: '/hr/departments', icon: Building },
+                { label: 'Employees', to: '/hr/employees', icon: Users },
+                { label: 'Holidays', to: '/hr/holidays', icon: CalendarDays },
+                { label: 'Leave Policies', to: '/hr/leave-policies', icon: Briefcase },
+              ],
+            },
+          ],
+        },
+      ]
       : []),
     {
       title: 'Account',
@@ -163,12 +163,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-slate-200/90 select-none">
+    <div className="flex flex-col h-full bg-white/75 dark:bg-slate-900/70 backdrop-blur-xl border-r border-white/60 dark:border-white/10 select-none transition-colors duration-150">
       {/* Brand Header */}
       <div
-        className={`h-16 border-b border-slate-100 flex items-center ${
-          collapsed ? 'justify-center px-2' : 'justify-between px-4'
-        }`}
+        className={`h-16 border-b border-slate-100 dark:border-slate-800 flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-4'
+          }`}
       >
         {collapsed ? (
           <button
@@ -187,8 +186,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 LF
               </div>
               <div className="min-w-0">
-                <span className="font-bold text-sm text-slate-900 tracking-tight block truncate">LeaveFlow</span>
-                <span className="block text-[10px] text-slate-400 font-semibold tracking-wider uppercase truncate">
+                <span className="font-bold text-sm text-slate-900 dark:text-white tracking-tight block truncate">LeaveFlow</span>
+                <span className="block text-[10px] text-slate-400 dark:text-slate-500 font-semibold tracking-wider uppercase truncate">
                   Enterprise EMS
                 </span>
               </div>
@@ -197,7 +196,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {onToggleCollapse && (
               <button
                 onClick={onToggleCollapse}
-                className="hidden md:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                className="hidden md:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                 title="Collapse sidebar"
                 aria-label="Collapse sidebar"
               >
@@ -221,18 +220,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Navigation Sections */}
       <nav
-        className={`flex-1 py-4 space-y-4 overflow-y-auto overflow-x-hidden ${
-          collapsed ? 'px-2' : 'px-3'
-        }`}
+        className={`flex-1 py-4 space-y-4 overflow-y-auto overflow-x-hidden ${collapsed ? 'px-2' : 'px-3'
+          }`}
       >
         {sections.map((sec) => (
           <div key={sec.title}>
             {!collapsed ? (
-              <p className="px-3 mb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              <p className="px-3 mb-1.5 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                 {sec.title}
               </p>
             ) : (
-              <div className="border-t border-slate-100 my-2 mx-1" />
+              <div className="border-t border-slate-100 dark:border-slate-800 my-2 mx-1" />
             )}
 
             <div className="space-y-0.5">
@@ -253,17 +251,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         onClick={onCloseMobile}
                         title={item.label}
                         className={
-                          `relative flex items-center justify-center p-2.5 rounded-lg text-xs font-semibold transition ${
-                            isAnyChildActive
-                              ? 'bg-indigo-50/90 text-indigo-700 font-bold border border-indigo-200/60'
-                              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                          `relative flex items-center justify-center p-2.5 rounded-lg text-xs font-semibold transition ${isAnyChildActive
+                            ? 'bg-indigo-50/90 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200/60 dark:border-indigo-800/60'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60'
                           }`
                         }
                       >
                         <Icon
-                          className={`w-4 h-4 shrink-0 ${
-                            isAnyChildActive ? 'text-indigo-600' : 'text-slate-400'
-                          }`}
+                          className={`w-4 h-4 shrink-0 ${isAnyChildActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'
+                            }`}
                         />
                       </NavLink>
                     );
@@ -274,29 +270,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <button
                         type="button"
                         onClick={() => setAdminDropdownOpen((prev) => !prev)}
-                        className={`w-full flex items-center justify-between rounded-lg text-xs font-semibold px-3 py-2 transition duration-150 cursor-pointer ${
-                          isAnyChildActive
-                            ? 'bg-indigo-50/70 text-indigo-800 font-bold'
-                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                        }`}
+                        className={`w-full flex items-center justify-between rounded-lg text-xs font-semibold px-3 py-2 transition duration-150 cursor-pointer ${isAnyChildActive
+                            ? 'bg-indigo-50/70 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 font-bold'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                          }`}
                       >
                         <div className="flex items-center gap-2.5">
                           <Icon
-                            className={`w-4 h-4 shrink-0 transition ${
-                              isAnyChildActive ? 'text-indigo-600' : 'text-slate-400'
-                            }`}
+                            className={`w-4 h-4 shrink-0 transition ${isAnyChildActive ? 'text-indigo-600' : 'text-slate-400'
+                              }`}
                           />
                           <span>{item.label}</span>
                         </div>
                         <ChevronDown
-                          className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                            adminDropdownOpen ? 'rotate-180 text-indigo-600' : ''
-                          }`}
+                          className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${adminDropdownOpen ? 'rotate-180 text-indigo-600' : ''
+                            }`}
                         />
                       </button>
 
                       {adminDropdownOpen && (
-                        <div className="pl-3.5 pr-1 py-1 space-y-0.5 border-l-2 border-indigo-100 ml-4 my-0.5">
+                        <div className="pl-3.5 pr-1 py-1 space-y-0.5 border-l-2 border-indigo-100 dark:border-indigo-900/60 ml-4 my-0.5">
                           {item.children.map((child) => {
                             const ChildIcon = child.icon;
                             return (
@@ -305,14 +298,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 to={child.to}
                                 onClick={onCloseMobile}
                                 className={({ isActive }) =>
-                                  `flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
-                                    isActive
-                                      ? 'bg-indigo-50 text-indigo-700 font-bold shadow-2xs border border-indigo-100'
-                                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                                  `flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${isActive
+                                    ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold shadow-2xs border border-indigo-100 dark:border-indigo-800/60'
+                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60'
                                   }`
                                 }
                               >
-                                <ChildIcon className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                                <ChildIcon className="w-3.5 h-3.5 shrink-0 text-slate-400 dark:text-slate-500" />
                                 <span>{child.label}</span>
                               </NavLink>
                             );
@@ -332,22 +324,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onClick={onCloseMobile}
                     title={collapsed ? item.label : undefined}
                     className={({ isActive }) =>
-                      `relative flex items-center rounded-lg text-xs font-semibold transition duration-150 ${
-                        collapsed
-                          ? 'justify-center p-2.5'
-                          : 'justify-between px-3 py-2'
-                      } ${
-                        isActive
-                          ? 'bg-indigo-50/90 text-indigo-700 font-bold border border-indigo-200/60 shadow-2xs'
-                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                      `relative flex items-center rounded-lg text-xs font-semibold transition duration-150 ${collapsed
+                        ? 'justify-center p-2.5'
+                        : 'justify-between px-3 py-2'
+                      } ${isActive
+                        ? 'bg-indigo-50/90 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200/60 dark:border-indigo-800/60 shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60'
                       }`
                     }
                   >
                     <div className={`flex items-center gap-2.5 ${collapsed ? 'justify-center' : ''}`}>
                       <Icon
-                        className={`w-4 h-4 shrink-0 transition ${
-                          item.badge !== undefined && collapsed ? 'text-indigo-600' : 'text-slate-400'
-                        }`}
+                        className={`w-4 h-4 shrink-0 transition ${item.badge !== undefined && collapsed ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'
+                          }`}
                       />
                       {!collapsed && <span>{item.label}</span>}
                     </div>
@@ -355,9 +344,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     {/* Badge when expanded */}
                     {!collapsed && item.badge !== undefined && (
                       <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                          item.badgeColor || 'bg-slate-100 text-slate-700'
-                        }`}
+                        className={`text-[10px] px-1.5 py-0.5 rounded-full ${item.badgeColor || 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                          }`}
                       >
                         {item.badge}
                       </span>
@@ -365,7 +353,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                     {/* Small badge dot when collapsed */}
                     {collapsed && item.badge !== undefined && (
-                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white" />
+                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white dark:ring-slate-900" />
                     )}
                   </NavLink>
                 );
@@ -376,26 +364,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {/* User Card at Bottom */}
-      <div className={`p-2.5 border-t border-slate-100 bg-slate-50/60 ${collapsed ? 'flex flex-col items-center' : ''}`}>
+      <div className={`p-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 ${collapsed ? 'flex flex-col items-center' : ''}`}>
         {!collapsed ? (
-          <div className="p-2 rounded-lg bg-white border border-slate-200/80 shadow-2xs flex items-center justify-between gap-2">
+          <div className="p-2 rounded-lg bg-white dark:bg-slate-805 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               {savedAvatar ? (
                 <img
                   src={savedAvatar}
                   alt={user.full_name}
-                  className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0"
+                  className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                <div className="w-8 h-8 rounded-full bg-slate-900 dark:bg-slate-700 text-white flex items-center justify-center font-bold text-xs shrink-0">
                   {user.first_name ? user.first_name[0] : user.email[0].toUpperCase()}
                 </div>
               )}
               <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-900 truncate">
+                <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                   {user.full_name}
                 </p>
-                <span className="text-[10px] font-medium text-slate-400 truncate block">
+                <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 truncate block">
                   {user.role === 'ADMIN' ? 'Administrator' : user.role === 'HR_MANAGER' ? 'HR Manager' : user.role === 'MANAGER' ? 'Team Lead' : 'Staff'}
                 </span>
               </div>
@@ -403,7 +391,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             <button
               onClick={logout}
-              className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0 cursor-pointer"
+              className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition shrink-0 cursor-pointer"
               title="Sign Out"
             >
               <LogOut className="w-4 h-4" />
@@ -422,7 +410,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className="w-8 h-8 rounded-full object-cover border border-indigo-600"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs">
+                <div className="w-8 h-8 rounded-full bg-slate-900 dark:bg-slate-700 text-white flex items-center justify-center font-bold text-xs">
                   {user.first_name ? user.first_name[0] : user.email[0].toUpperCase()}
                 </div>
               )}
@@ -430,7 +418,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             <button
               onClick={logout}
-              className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+              className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
               title="Sign Out"
             >
               <LogOut className="w-4 h-4" />
@@ -445,9 +433,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {/* Desktop Sidebar (Fixed Left with Collapsible Width) */}
       <aside
-        className={`hidden md:block shrink-0 h-screen sticky top-0 z-20 transition-all duration-300 ease-in-out ${
-          collapsed ? 'w-18' : 'w-64'
-        }`}
+        className={`hidden md:block shrink-0 h-screen sticky top-0 z-20 transition-all duration-300 ease-in-out ${collapsed ? 'w-18' : 'w-64'
+          }`}
       >
         {sidebarContent}
       </aside>

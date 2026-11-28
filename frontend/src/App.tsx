@@ -24,8 +24,10 @@ import { DepartmentsPage } from './pages/hr/DepartmentsPage';
 import { EmployeesPage } from './pages/hr/EmployeesPage';
 import { HolidaysPage } from './pages/hr/HolidaysPage';
 import { LeavePoliciesPage } from './pages/hr/LeavePoliciesPage';
+import { useFluidScroll } from './hooks/useFluidScroll';
 
 const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  useFluidScroll();
   const { user } = useAuth();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -65,7 +67,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   }, [user]);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-transparent text-slate-900 dark:text-slate-100 flex transition-colors duration-150 relative">
       {/* Sleek Collapsible Sidebar */}
       <Sidebar
         mobileOpen={mobileSidebarOpen}

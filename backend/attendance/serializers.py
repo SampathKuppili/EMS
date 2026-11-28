@@ -1,3 +1,4 @@
+from decimal import Decimal
 from rest_framework import serializers
 
 from .models import AttendanceRecord
@@ -28,6 +29,8 @@ class AttendanceRecordSerializer(serializers.ModelSerializer):
             'status_display',
             'work_duration_hours',
             'ip_address',
+            'latitude',
+            'longitude',
             'notes',
             'is_checked_in',
             'is_completed',
@@ -44,6 +47,8 @@ class AttendanceRecordSerializer(serializers.ModelSerializer):
             'status_display',
             'work_duration_hours',
             'ip_address',
+            'latitude',
+            'longitude',
             'is_checked_in',
             'is_completed',
             'created_at',
@@ -84,6 +89,22 @@ class TodayAttendanceStatusSerializer(serializers.Serializer):
 
 class CheckInActionSerializer(serializers.Serializer):
     notes = serializers.CharField(required=False, allow_blank=True, default="")
+    latitude = serializers.FloatField(required=False, allow_null=True, default=None)
+    longitude = serializers.FloatField(required=False, allow_null=True, default=None)
+
+    def validate_latitude(self, value):
+        if value is None:
+            return None
+        if not (-90 <= value <= 90):
+            raise serializers.ValidationError("Latitude must be between -90 and 90 degrees.")
+        return Decimal(str(round(value, 7)))
+
+    def validate_longitude(self, value):
+        if value is None:
+            return None
+        if not (-180 <= value <= 180):
+            raise serializers.ValidationError("Longitude must be between -180 and 180 degrees.")
+        return Decimal(str(round(value, 7)))
 
 
 class CheckOutActionSerializer(serializers.Serializer):

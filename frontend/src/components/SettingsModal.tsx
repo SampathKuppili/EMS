@@ -15,7 +15,11 @@ import {
   Smartphone,
   HeartHandshake,
   MapPin,
+  Sun,
+  Moon,
+  Monitor,
 } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -31,6 +35,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   defaultTab = 'PASSWORD',
 }) => {
   const { user, refreshUser } = useAuth();
+  const { theme, setTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<'PASSWORD' | 'PROFILE' | 'PREFERENCES'>(defaultTab);
 
   // Password change state
@@ -526,6 +531,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* TAB 3: PREFERENCES */}
           {activeTab === 'PREFERENCES' && (
             <div className="space-y-4">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">Interface Theme Mode</h4>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Select your appearance preference across the application.
+                  </p>
+                </div>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {[
+                    { mode: 'light', label: 'Light', icon: Sun },
+                    { mode: 'dark', label: 'Dark', icon: Moon },
+                    { mode: 'system', label: 'System Default', icon: Monitor },
+                  ].map(({ mode, label, icon: Icon }) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setTheme(mode as any)}
+                      className={`flex flex-col items-center gap-2 p-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                        theme === mode
+                          ? 'border-indigo-600 bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-2xs ring-2 ring-indigo-500/20'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
                 <div>
                   <h4 className="text-xs font-bold text-slate-900">Email Notification Digests</h4>

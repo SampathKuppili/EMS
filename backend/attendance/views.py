@@ -83,6 +83,8 @@ class CheckInView(APIView):
         serializer = CheckInActionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         notes = serializer.validated_data.get('notes', '')
+        latitude = serializer.validated_data.get('latitude')
+        longitude = serializer.validated_data.get('longitude')
         client_ip = get_client_ip(request)
 
         try:
@@ -90,6 +92,8 @@ class CheckInView(APIView):
                 employee=request.user,
                 ip_address=client_ip,
                 notes=notes,
+                latitude=latitude,
+                longitude=longitude,
             )
         except DjangoValidationError as exc:
             msg = exc.message_dict if hasattr(exc, 'message_dict') else str(exc)

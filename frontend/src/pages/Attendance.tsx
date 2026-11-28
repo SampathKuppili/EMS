@@ -14,7 +14,11 @@ import {
   RefreshCw,
   Zap,
   X,
+  MapPin,
+  MapPinOff,
+  ExternalLink,
 } from 'lucide-react';
+import { getGoogleMapsUrl } from '../utils/geolocation';
 
 export const Attendance: React.FC = () => {
   const { user } = useAuth();
@@ -40,6 +44,7 @@ export const Attendance: React.FC = () => {
   const [classifyDate, setClassifyDate] = useState<string>(
     new Date(Date.now() - 86400000).toISOString().split('T')[0]
   );
+  const [previewLocationRecord, setPreviewLocationRecord] = useState<AttendanceRecord | null>(null);
 
   const isAdmin = user?.role === 'ADMIN' || user?.is_admin;
   const isHR = isAdmin || user?.role === 'HR_MANAGER' || Boolean(user?.is_hr);
@@ -174,6 +179,9 @@ export const Attendance: React.FC = () => {
       'Check Out',
       'Work Duration (Hours)',
       'Status',
+      'Latitude',
+      'Longitude',
+      'Google Maps Link',
       'Notes',
     ];
 
@@ -186,6 +194,9 @@ export const Attendance: React.FC = () => {
       r.check_out ? new Date(r.check_out).toLocaleTimeString() : '',
       r.work_duration_hours,
       r.status,
+      r.latitude ?? '',
+      r.longitude ?? '',
+      r.latitude && r.longitude ? `"${getGoogleMapsUrl(r.latitude, r.longitude)}"` : '',
       `"${r.notes || ''}"`,
     ]);
 
@@ -475,6 +486,7 @@ export const Attendance: React.FC = () => {
                   <th className="py-3 px-5">Check Out</th>
                   <th className="py-3 px-5">Work Hours</th>
                   <th className="py-3 px-5">Status</th>
+                  <th className="py-3 px-5 text-center">Location</th>
                   <th className="py-3 px-5">Notes & Context</th>
                 </tr>
               </thead>
@@ -542,6 +554,41 @@ export const Attendance: React.FC = () => {
                       {/* Status Column */}
                       <td className="py-3 px-5 whitespace-nowrap">
                         <AttendanceBadge status={rec.status} />
+                      </td>
+
+                      {/* Location Column */}
+                      <td className="py-3 px-5 whitespace-nowrap text-center">
+                        {rec.latitude && rec.longitude ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <a
+                              href={getGoogleMapsUrl(rec.latitude, rec.longitude)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-800 border border-emerald-200 transition cursor-pointer group shadow-2xs"
+                              title={`View exact location on Google Maps (${Number(rec.latitude).toFixed(6)}, ${Number(rec.longitude).toFixed(6)})`}
+                            >
+                              <MapPin className="w-3.5 h-3.5 text-emerald-600 group-hover:scale-110 transition-transform" />
+                              <span>Map</span>
+                              <ExternalLink className="w-2.5 h-2.5 text-emerald-500 opacity-60 group-hover:opacity-100" />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewLocationRecord(rec)}
+                              className="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer"
+                              title="Preview embedded map & coordinates"
+                            >
+                              <Search className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ) : (
+                          <span
+                            className="inline-flex items-center gap-1 text-[11px] text-slate-300 select-none"
+                            title="No GPS coordinates recorded for this entry"
+                          >
+                            <MapPinOff className="w-3.5 h-3.5 text-slate-300" />
+                            <span className="text-[10px]">No GPS</span>
+                          </span>
+                        )}
                       </td>
 
                       {/* Notes Column */}
@@ -636,6 +683,96 @@ export const Attendance: React.FC = () => {
               >
                 <Zap className="w-3.5 h-3.5 text-amber-400" />
                 <span>{autoClassifying ? 'Processing...' : 'Run Classification'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Exact Location Preview Modal */}
+      {previewLocationRecord && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                  <MapPin className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Exact Check-In Location
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {previewLocationRecord.employee_name} • {previewLocationRecord.date}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setPreviewLocationRecord(null)}
+                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {/* Coordinates Info Pills */}
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <div className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono font-medium">
+                  Lat: {Number(previewLocationRecord.latitude).toFixed(6)}
+                </div>
+                <div className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono font-medium">
+                  Lng: {Number(previewLocationRecord.longitude).toFixed(6)}
+                </div>
+                {previewLocationRecord.ip_address && (
+                  <div className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-mono text-[11px]">
+                    IP: {previewLocationRecord.ip_address}
+                  </div>
+                )}
+              </div>
+
+              {/* Embedded Google Map */}
+              <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 h-64 relative shadow-inner">
+                <iframe
+                  title="Google Maps Location Preview"
+                  width="100%"
+                  height="100%"
+                  style={{ border: 0 }}
+                  loading="lazy"
+                  allowFullScreen
+                  src={`https://maps.google.com/maps?q=${previewLocationRecord.latitude},${previewLocationRecord.longitude}&hl=en&z=16&output=embed`}
+                />
+              </div>
+
+              <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" />
+                <span>
+                  Check-in recorded at:{' '}
+                  {previewLocationRecord.check_in
+                    ? new Date(previewLocationRecord.check_in).toLocaleTimeString()
+                    : '—'}
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+              <a
+                href={getGoogleMapsUrl(
+                  previewLocationRecord.latitude!,
+                  previewLocationRecord.longitude!
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-xs"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Open in Google Maps</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setPreviewLocationRecord(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+              >
+                Close
               </button>
             </div>
           </div>

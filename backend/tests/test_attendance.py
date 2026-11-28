@@ -1,4 +1,4 @@
-﻿from datetime import date, timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from django.utils import timezone
 from rest_framework import status
@@ -83,6 +83,24 @@ class AttendanceTrackingTests(APITestCase):
         self.assertIsNotNone(record.check_in)
         self.assertIsNone(record.check_out)
         self.assertTrue(record.is_checked_in)
+
+    def test_check_in_with_exact_location(self):
+        self.client.force_authenticate(user=self.emp1)
+        payload = {
+            'notes': 'Checking in from office',
+            'latitude': '17.3850440',
+            'longitude': '78.4866710',
+        }
+        response = self.client.post('/api/v1/attendance/check-in/', payload)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(str(response.data['record']['latitude']), '17.3850440')
+        self.assertEqual(str(response.data['record']['longitude']), '78.4866710')
+
+        today = timezone.localdate()
+        record = AttendanceRecord.objects.filter(employee=self.emp1, date=today).first()
+        self.assertIsNotNone(record)
+        self.assertEqual(record.latitude, Decimal('17.3850440'))
+        self.assertEqual(record.longitude, Decimal('78.4866710'))
 
     def test_duplicate_check_in_rejected(self):
         self.client.force_authenticate(user=self.emp1)

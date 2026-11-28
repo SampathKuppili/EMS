@@ -15,7 +15,9 @@ import {
   X,
   Briefcase,
   Check,
+  MapPin,
 } from 'lucide-react';
+import { captureExactLocation, getGoogleMapsUrl } from '../utils/geolocation';
 
 interface AttendancePunchWidgetProps {
   onStatusChange?: () => void;
@@ -130,13 +132,24 @@ export const AttendancePunchWidget: React.FC<AttendancePunchWidgetProps> = ({ on
     setErrorMsg('');
     setSuccessMsg('');
     try {
-      const res = await apiClient.post('/attendance/check-in/', { notes });
+      // 1. Capture exact GPS coordinates
+      const coords = await captureExactLocation(7000);
+
+      const payload: { notes?: string; latitude?: number; longitude?: number } = { notes };
+      if (coords) {
+        payload.latitude = coords.latitude;
+        payload.longitude = coords.longitude;
+      }
+
+      const res = await apiClient.post('/attendance/check-in/', payload);
       const checkInTime = res.data.record?.check_in
         ? new Date(res.data.record.check_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         : null;
+
+      const locSuffix = coords ? ' (Exact GPS location captured)' : '';
       setSuccessMsg(
         checkInTime
-          ? `Successfully checked in at ${checkInTime}. Have a productive day!`
+          ? `Successfully checked in at ${checkInTime}${locSuffix}. Have a productive day!`
           : res.data.message || 'Successfully checked in!'
       );
       setShowNotesInput(false);
@@ -145,11 +158,27 @@ export const AttendancePunchWidget: React.FC<AttendancePunchWidgetProps> = ({ on
       window.dispatchEvent(new CustomEvent('attendance-updated'));
       if (onStatusChange) onStatusChange();
     } catch (err: any) {
-      const msg =
-        err.response?.data?.detail?.check_in?.[0] ||
-        err.response?.data?.detail ||
-        err.response?.data?.message ||
-        'Check-in failed. Please try again.';
+      const errData = err.response?.data;
+      let msg = 'Check-in failed. Please try again.';
+      if (typeof errData?.detail === 'string') {
+        msg = errData.detail;
+      } else if (errData?.detail?.check_in) {
+        msg = Array.isArray(errData.detail.check_in) ? errData.detail.check_in[0] : String(errData.detail.check_in);
+      } else if (errData?.check_in) {
+        msg = Array.isArray(errData.check_in) ? errData.check_in[0] : String(errData.check_in);
+      } else if (errData?.latitude) {
+        msg = `Location error: ${Array.isArray(errData.latitude) ? errData.latitude[0] : errData.latitude}`;
+      } else if (errData?.longitude) {
+        msg = `Location error: ${Array.isArray(errData.longitude) ? errData.longitude[0] : errData.longitude}`;
+      } else if (typeof errData === 'object' && errData !== null) {
+        const firstKey = Object.keys(errData)[0];
+        if (firstKey) {
+          const val = errData[firstKey];
+          msg = Array.isArray(val) ? val[0] : String(val);
+        }
+      } else if (err.response?.data?.message) {
+        msg = err.response.data.message;
+      }
       setErrorMsg(typeof msg === 'string' ? msg : JSON.stringify(msg));
     } finally {
       setActionLoading(false);
@@ -508,15 +537,26 @@ export const AttendancePunchWidget: React.FC<AttendancePunchWidgetProps> = ({ on
             </span>
           </div>
 
-          <div className="text-[11px] text-slate-400">
-            {todayStatus?.is_holiday ? (
+          <div className="text-[11px] text-slate-400 flex items-center gap-2">
+            {todayStatus?.record?.latitude && todayStatus?.record?.longitude ? (
+              <a
+                href={getGoogleMapsUrl(todayStatus.record.latitude, todayStatus.record.longitude)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-semibold transition"
+                title="View exact check-in location on Google Maps"
+              >
+                <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+                <span>GPS Location Captured • View on Maps ↗</span>
+              </a>
+            ) : todayStatus?.is_holiday ? (
               <span className="text-purple-700 font-semibold">Holiday: {todayStatus.holiday_name}</span>
             ) : todayStatus?.is_weekend ? (
               <span>Weekend Scheduled Off</span>
             ) : todayStatus?.is_on_leave ? (
               <span className="text-blue-700 font-semibold">On Leave: {todayStatus.leave_name}</span>
             ) : (
-              <span>Location & IP verified automatically</span>
+              <span>Location & IP verified automatically on punch-in</span>
             )}
           </div>
         </div>

@@ -248,6 +248,8 @@ export interface AttendanceRecord {
   status_display: string;
   work_duration_hours: string;
   ip_address?: string;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
   notes?: string;
   is_checked_in: boolean;
   is_completed: boolean;

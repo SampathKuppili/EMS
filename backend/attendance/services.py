@@ -1,4 +1,4 @@
-﻿from datetime import date
+from datetime import date
 from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -79,10 +79,17 @@ def get_today_attendance_status(employee: User, target_date: date = None) -> dic
 
 
 @transaction.atomic
-def check_in_employee(employee: User, ip_address: str = "", notes: str = "") -> AttendanceRecord:
+def check_in_employee(
+    employee: User,
+    ip_address: str = "",
+    notes: str = "",
+    latitude: Decimal = None,
+    longitude: Decimal = None,
+) -> AttendanceRecord:
     """
     Marks employee as checked in (PRESENT) for today.
     Validates that user hasn't already checked in or isn't on full-day leave.
+    Optionally records exact GPS coordinates (latitude, longitude).
     """
     today = timezone.localdate()
     now = timezone.now()
@@ -115,6 +122,8 @@ def check_in_employee(employee: User, ip_address: str = "", notes: str = "") -> 
             check_in=now,
             status=AttendanceRecord.Status.PRESENT,
             ip_address=ip_address,
+            latitude=latitude,
+            longitude=longitude,
             notes=notes or "Web check-in",
         )
     else:
@@ -122,6 +131,10 @@ def check_in_employee(employee: User, ip_address: str = "", notes: str = "") -> 
         record.status = AttendanceRecord.Status.PRESENT
         if ip_address:
             record.ip_address = ip_address
+        if latitude is not None:
+            record.latitude = latitude
+        if longitude is not None:
+            record.longitude = longitude
         if notes:
             record.notes = notes
 
