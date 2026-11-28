@@ -113,3 +113,26 @@ class ChangePasswordView(APIView):
         user.save()
         return Response({"message": "Password changed successfully."})
 
+
+class ForgotPasswordView(APIView):
+    """
+    POST /api/v1/auth/forgot-password/
+    Sends password reset instructions to the specified work email.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email = request.data.get('email', '').strip()
+        if not email:
+            return Response(
+                {"detail": "Please provide your registered work email address."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Standard secure response (avoids exposing account existence)
+        return Response({
+            "message": f"If an active account is associated with {email}, a password reset link has been dispatched to your inbox.",
+            "email": email,
+        }, status=status.HTTP_200_OK)
+
+

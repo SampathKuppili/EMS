@@ -4,28 +4,6 @@ from accounts.models import User
 from organization.models import EmployeeProfile, Department
 
 
-class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
-    """Adds user role and details to the JWT token response."""
-
-    def validate(self, attrs):
-        data = super().validate(attrs)
-        user = self.user
-        data['user'] = {
-            'id': user.id,
-            'email': user.email,
-            'first_name': user.first_name,
-            'last_name': user.last_name,
-            'full_name': user.full_name,
-            'role': user.role,
-            'is_admin': user.is_admin,
-            'is_hr': user.is_hr,
-            'is_manager': user.is_manager,
-            'is_employee': user.is_employee,
-            'is_intern': user.is_intern,
-        }
-        return data
-
-
 class BasicUserSerializer(serializers.ModelSerializer):
     full_name = serializers.CharField(read_only=True)
 
@@ -89,6 +67,16 @@ class UserDetailSerializer(serializers.ModelSerializer):
             'profile',
         ]
         read_only_fields = ['id', 'email', 'role', 'is_staff', 'date_joined']
+
+
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    """Adds full user details and employee profile to the JWT token response in a single hop."""
+
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        user = self.user
+        data['user'] = UserDetailSerializer(user).data
+        return data
 
 
 class EmployeeSelfUpdateSerializer(serializers.ModelSerializer):
