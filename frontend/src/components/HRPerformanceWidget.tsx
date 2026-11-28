@@ -3,7 +3,7 @@ import type { HRPerformanceData } from '../api/types';
 import {
   Award,
   Target,
-  Zap,
+  TrendingUp,
   Clock,
   Star,
   CheckCircle2,
@@ -162,7 +162,7 @@ export const HRPerformanceWidget: React.FC<Props> = ({ data }) => {
           </div>
 
           <div className="pt-2 text-[11px] text-slate-400 flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5 text-amber-500" />
+            <TrendingUp className="w-3.5 h-3.5 text-indigo-500" />
             <span>81.9% of all team members are rated in Top Achievement tiers.</span>
           </div>
         </div>

@@ -11,7 +11,7 @@ import {
   Info,
   CheckCircle2,
   X,
-  Sparkles,
+  PlusCircle,
 } from 'lucide-react';
 
 export const LeaveBalances: React.FC = () => {
@@ -231,7 +231,7 @@ export const LeaveBalances: React.FC = () => {
                         </span>
                         {carried > 0 && (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                            <Sparkles className="w-2.5 h-2.5 text-emerald-600" />
+                            <PlusCircle className="w-2.5 h-2.5 text-emerald-600" />
                             +{carried} Carried Forward
                           </span>
                         )}

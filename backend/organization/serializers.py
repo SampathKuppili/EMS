@@ -38,6 +38,7 @@ class EmployeeProfileSerializer(serializers.ModelSerializer):
             'phone_number',
             'address',
             'emergency_contact',
+            'avatar',
             'created_at',
             'updated_at',
         ]

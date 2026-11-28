@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiClient } from '../api/client';
 import {
@@ -13,7 +14,7 @@ import {
   Save,
   Shield,
   Smartphone,
-  HeartHandshake,
+  PhoneCall,
   MapPin,
   Sun,
   Moon,
@@ -74,11 +75,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setPhoneNumber(user.profile?.phone_number || '');
       setAddress(user.profile?.address || '');
       setEmergencyContact(user.profile?.emergency_contact || '');
-
-      const savedAvatar = localStorage.getItem(`avatar_${user.id}`);
-      if (savedAvatar) {
-        setSelectedAvatar(savedAvatar);
-      }
+      setSelectedAvatar(user.profile?.avatar || '');
     }
   }, [user, isOpen]);
 
@@ -134,12 +131,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         phone_number: phoneNumber,
         address: address,
         emergency_contact: emergencyContact,
+        avatar: selectedAvatar,
       });
 
-      if (selectedAvatar) {
-        localStorage.setItem(`avatar_${user.id}`, selectedAvatar);
-      }
-
+      localStorage.removeItem(`avatar_${user.id}`);
       await refreshUser();
       setProfileSuccess('Profile information and avatar updated successfully!');
     } catch (err: any) {
@@ -151,7 +146,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const handleAvatarSelect = (url: string) => {
     setSelectedAvatar(url);
-    localStorage.setItem(`avatar_${user.id}`, url);
     setProfileSuccess('Avatar chosen! Remember to save profile changes.');
   };
 
@@ -166,52 +160,50 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       reader.onloadend = () => {
         const base64String = reader.result as string;
         setSelectedAvatar(base64String);
-        localStorage.setItem(`avatar_${user.id}`, base64String);
         setProfileSuccess('Custom photo uploaded! Remember to save profile changes.');
       };
       reader.readAsDataURL(file);
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-3 sm:p-4">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-black/60 transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal Dialog */}
-      <div className="relative bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-2xl max-h-[90vh] flex flex-col z-10 my-auto animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
-        <div className="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+        <div className="px-6 py-4.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900 shrink-0 rounded-t-2xl sm:rounded-t-3xl">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
               <Shield className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900">User Account & Security Settings</h2>
-              <p className="text-[11px] text-slate-400">Manage credentials, avatar images, and notification channels</p>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">User Account & Security Settings</h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Manage credentials, avatar images, and notification channels</p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition"
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tab Navigation */}
-        <div className="px-6 border-b border-slate-100 flex gap-4 bg-white">
+        <div className="px-6 border-b border-slate-100 dark:border-slate-800 flex gap-4 bg-white dark:bg-slate-900 shrink-0">
           <button
             onClick={() => setActiveTab('PASSWORD')}
-            className={`py-3 text-xs font-bold border-b-2 transition flex items-center gap-2 ${
-              activeTab === 'PASSWORD'
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
-            }`}
+            className={`py-3 text-xs font-bold border-b-2 transition flex items-center gap-2 cursor-pointer ${activeTab === 'PASSWORD'
+              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+              : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
           >
             <Lock className="w-3.5 h-3.5" />
             <span>Change Password</span>
@@ -219,11 +211,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <button
             onClick={() => setActiveTab('PROFILE')}
-            className={`py-3 text-xs font-bold border-b-2 transition flex items-center gap-2 ${
-              activeTab === 'PROFILE'
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
-            }`}
+            className={`py-3 text-xs font-bold border-b-2 transition flex items-center gap-2 cursor-pointer ${activeTab === 'PROFILE'
+              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+              : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
           >
             <Camera className="w-3.5 h-3.5" />
             <span>Profile Photo & Details</span>
@@ -231,11 +222,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <button
             onClick={() => setActiveTab('PREFERENCES')}
-            className={`py-3 text-xs font-bold border-b-2 transition flex items-center gap-2 ${
-              activeTab === 'PREFERENCES'
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
-            }`}
+            className={`py-3 text-xs font-bold border-b-2 transition flex items-center gap-2 cursor-pointer ${activeTab === 'PREFERENCES'
+              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+              : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
           >
             <Bell className="w-3.5 h-3.5" />
             <span>Preferences</span>
@@ -243,31 +233,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Content Body */}
-        <div className="p-6 max-h-[70vh] overflow-y-auto">
+        <div className="p-6 flex-1 overflow-y-auto min-h-0 bg-white dark:bg-slate-900">
           {/* TAB 1: CHANGE PASSWORD */}
           {activeTab === 'PASSWORD' && (
             <form onSubmit={handlePasswordSubmit} className="space-y-4">
-              <div className="bg-indigo-50/60 border border-indigo-100 rounded-2xl p-4 text-xs text-indigo-900/80 leading-relaxed">
-                <span className="font-bold text-indigo-950 block mb-0.5">Password Security Guidelines:</span>
+              <div className="bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-800 rounded-2xl p-4 text-xs text-indigo-950 dark:text-indigo-200 leading-relaxed">
+                <span className="font-bold block mb-0.5">Password Security Guidelines:</span>
                 Create a strong password with at least 8 characters, including upper and lower case letters, numbers, and symbols.
               </div>
 
               {passwordSuccess && (
-                <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs flex items-center gap-2">
+                <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-xl text-xs flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{passwordSuccess}</span>
                 </div>
               )}
 
               {passwordError && (
-                <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center gap-2">
+                <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 rounded-xl text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                   <span>{passwordError}</span>
                 </div>
               )}
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
                   Current Password
                 </label>
                 <div className="relative">
@@ -277,12 +267,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Enter current password"
-                    className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 pr-10"
+                    className="w-full px-3.5 py-2.5 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 pr-10"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -290,7 +280,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
                   New Password
                 </label>
                 <input
@@ -299,12 +289,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Enter new strong password"
-                  className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-3.5 py-2.5 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
                   Confirm New Password
                 </label>
                 <input
@@ -313,22 +303,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-type new password"
-                  className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-3.5 py-2.5 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2.5">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition"
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={passwordLoading}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50 cursor-pointer"
                 >
                   {passwordLoading ? (
                     <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -347,21 +337,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {activeTab === 'PROFILE' && (
             <form onSubmit={handleProfileSubmit} className="space-y-5">
               {profileSuccess && (
-                <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs flex items-center gap-2">
+                <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-xl text-xs flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{profileSuccess}</span>
                 </div>
               )}
 
               {profileError && (
-                <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center gap-2">
+                <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 rounded-xl text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                   <span>{profileError}</span>
                 </div>
               )}
 
               {/* Avatar Chooser & Upload */}
-              <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-3">
+              <div className="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
                 <div className="flex items-center gap-4">
                   <div className="relative">
                     {selectedAvatar ? (
@@ -392,8 +382,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
 
                   <div>
-                    <h3 className="text-xs font-bold text-slate-900">Profile Image & Avatar</h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <h3 className="text-xs font-bold text-slate-900 dark:text-white">Profile Image & Avatar</h3>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                       Choose an avatar below or click the camera icon to upload a photo (Max 2MB).
                     </p>
                   </div>
@@ -411,11 +401,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         src={av}
                         alt={`Avatar ${idx + 1}`}
                         onClick={() => handleAvatarSelect(av)}
-                        className={`w-9 h-9 rounded-xl object-cover cursor-pointer border-2 transition ${
-                          selectedAvatar === av
-                            ? 'border-indigo-600 ring-2 ring-indigo-200 scale-105'
-                            : 'border-transparent hover:border-slate-300 opacity-80 hover:opacity-100'
-                        }`}
+                        className={`w-9 h-9 rounded-xl object-cover cursor-pointer border-2 transition ${selectedAvatar === av
+                          ? 'border-indigo-600 ring-2 ring-indigo-200 scale-105'
+                          : 'border-transparent hover:border-slate-300 opacity-80 hover:opacity-100'
+                          }`}
                       />
                     ))}
                   </div>
@@ -425,7 +414,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Name fields */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
                     First Name
                   </label>
                   <input
@@ -433,12 +422,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     required
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                    className="w-full px-3.5 py-2 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
                     Last Name
                   </label>
                   <input
@@ -446,7 +435,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     required
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                    className="w-full px-3.5 py-2 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
                   />
                 </div>
               </div>
@@ -454,7 +443,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Contact fields */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
                     Direct Phone Number
                   </label>
                   <div className="relative">
@@ -464,30 +453,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
                       placeholder="+1 (555) 000-0000"
-                      className="w-full pl-9 pr-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                      className="w-full pl-9 pr-3.5 py-2 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
                     Emergency Contact
                   </label>
                   <div className="relative">
-                    <HeartHandshake className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                    <PhoneCall className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
                     <input
                       type="text"
                       value={emergencyContact}
                       onChange={(e) => setEmergencyContact(e.target.value)}
                       placeholder="e.g. Jane Doe (Spouse) / +1..."
-                      className="w-full pl-9 pr-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                      className="w-full pl-9 pr-3.5 py-2 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
                   Residential Address
                 </label>
                 <div className="relative">
@@ -497,23 +486,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="Street, City, State, Postal Code"
-                    className="w-full pl-9 pr-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 resize-none"
+                    className="w-full pl-9 pr-3.5 py-2 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 resize-none"
                   />
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2.5">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition"
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={profileLoading}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50 cursor-pointer"
                 >
                   {profileLoading ? (
                     <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -531,10 +520,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* TAB 3: PREFERENCES */}
           {activeTab === 'PREFERENCES' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-3">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
                 <div>
                   <h4 className="text-xs font-bold text-slate-900 dark:text-white">Interface Theme Mode</h4>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                     Select your appearance preference across the application.
                   </p>
                 </div>
@@ -548,11 +537,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       key={mode}
                       type="button"
                       onClick={() => setTheme(mode as any)}
-                      className={`flex flex-col items-center gap-2 p-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                        theme === mode
-                          ? 'border-indigo-600 bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-2xs ring-2 ring-indigo-500/20'
-                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:border-slate-300'
-                      }`}
+                      className={`flex flex-col items-center gap-2 p-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${theme === mode
+                        ? 'border-indigo-600 bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-2xs ring-2 ring-indigo-500/20'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                        }`}
                     >
                       <Icon className="w-4 h-4" />
                       <span>{label}</span>
@@ -561,10 +549,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900">Email Notification Digests</h4>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">Email Notification Digests</h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                     Receive email updates when leave requests are approved or rejected.
                   </p>
                 </div>
@@ -576,10 +564,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 />
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900">Attendance Punch Reminder</h4>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">Attendance Punch Reminder</h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                     Gentle reminder notification at 9:00 AM on scheduled work days.
                   </p>
                 </div>
@@ -591,10 +579,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 />
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900">Audio Feedback Chimes</h4>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">Audio Feedback Chimes</h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                     Subtle chime sound on successful check-in and check-out.
                   </p>
                 </div>
@@ -606,11 +594,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex justify-end">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end shrink-0">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition"
+                  className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
                 >
                   Done
                 </button>
@@ -619,6 +607,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

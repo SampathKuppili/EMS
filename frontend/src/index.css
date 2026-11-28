@@ -9,9 +9,7 @@
   }
 
   html {
-    scroll-behavior: smooth;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: none;
+    scroll-behavior: auto;
   }
 
   html.dark {
@@ -21,7 +19,7 @@
   body {
     font-family: var(--font-sans);
     background-color: #f1f5f9;
-    background-image: 
+    background-image:
       radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
       radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.12) 0px, transparent 50%),
       radial-gradient(at 50% 45%, rgba(14, 165, 233, 0.08) 0px, transparent 50%),
@@ -37,7 +35,7 @@
 
   html.dark body {
     background-color: #090d16;
-    background-image: 
+    background-image:
       radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.22) 0px, transparent 50%),
       radial-gradient(at 100% 5%, rgba(168, 85, 247, 0.18) 0px, transparent 50%),
       radial-gradient(at 50% 50%, rgba(14, 165, 233, 0.12) 0px, transparent 50%),
@@ -96,7 +94,7 @@
   backdrop-filter: blur(16px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
   border-color: rgba(255, 255, 255, 0.85) !important;
-  box-shadow: 
+  box-shadow:
     0 10px 30px -5px rgba(31, 38, 135, 0.05),
     0 4px 12px -2px rgba(0, 0, 0, 0.02),
     inset 0 1px 1px 0 rgba(255, 255, 255, 0.95),
@@ -105,15 +103,109 @@
   backface-visibility: hidden;
 }
 
-/* Elevated Glass Modals & Dialog Popups */
-.fixed.inset-0 .bg-white {
-  background-color: rgba(255, 255, 255, 0.84) !important;
-  backdrop-filter: blur(24px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
-  border-color: rgba(255, 255, 255, 0.9) !important;
-  box-shadow: 
-    0 25px 50px -12px rgba(0, 0, 0, 0.22),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 1) !important;
+/* =========================================================================
+   POPUP MODAL CARDS & DIALOGS (100% SOLID & FULLY OPAQUE)
+   Guarantees that modal dialogs, popup sheets, confirmation cards, and form popups
+   remain 100% solid without any background bleed-through or transparency.
+   ========================================================================= */
+/* Prevent Tailwind space-y-* parent utilities from shifting fixed overlays */
+.fixed.inset-0 {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.fixed.inset-0 .bg-white,
+.fixed.inset-0 [class*="bg-white"],
+.modal-card,
+.modal-dialog,
+[role="dialog"],
+[role="dialog"] .bg-white {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: none !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow:
+    0 25px 50px -12px rgba(0, 0, 0, 0.35),
+    0 12px 24px -6px rgba(0, 0, 0, 0.15),
+    0 0 0 1px rgba(0, 0, 0, 0.08) !important;
+}
+
+html.dark .fixed.inset-0 .bg-white,
+html.dark .fixed.inset-0 [class*="bg-white"],
+html.dark .fixed.inset-0 .bg-slate-900,
+html.dark .fixed.inset-0 .bg-slate-800,
+html.dark .fixed.inset-0 [class*="bg-slate-900"],
+html.dark .fixed.inset-0 [class*="bg-slate-800"],
+html.dark .modal-card,
+html.dark .modal-dialog,
+html.dark [role="dialog"],
+html.dark [role="dialog"] .bg-white,
+html.dark [role="dialog"] .bg-slate-900 {
+  background-color: #0f172a !important;
+  /* Solid opaque deep slate */
+  color: #f8fafc !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid #334155 !important;
+  /* Solid slate-700 border */
+  box-shadow:
+    0 25px 60px -12px rgba(0, 0, 0, 0.95),
+    0 15px 30px -6px rgba(0, 0, 0, 0.80),
+    0 0 0 1px rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Modal inner card headers, footers & panels */
+.fixed.inset-0 .bg-slate-50,
+.fixed.inset-0 [class*="bg-slate-50"],
+.fixed.inset-0 .bg-slate-100,
+.fixed.inset-0 [class*="bg-slate-100"],
+.modal-card .bg-slate-50,
+.modal-card .bg-slate-100 {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.dark .fixed.inset-0 .bg-slate-50,
+html.dark .fixed.inset-0 [class*="bg-slate-50"],
+html.dark .fixed.inset-0 .bg-slate-100,
+html.dark .fixed.inset-0 [class*="bg-slate-100"],
+html.dark .fixed.inset-0 .bg-slate-800,
+html.dark .fixed.inset-0 [class*="bg-slate-800"],
+html.dark .modal-card .bg-slate-800 {
+  background-color: #1e293b !important;
+  /* Solid slate-800 */
+  border-color: #334155 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* =========================================================================
+   MODAL BACKDROP OVERLAYS (SOLID DIMMING OVERLAY - NO BLUR, NO GLASS)
+   When a popup opens, dims the underlying page cleanly with solid neutral
+   darkening without causing blurry halo or glassmorphism artifacts.
+   ========================================================================= */
+.fixed.inset-0[class*="bg-slate-900"],
+.fixed.inset-0[class*="bg-black"],
+.fixed.inset-0[class*="bg-slate-950"],
+.fixed.inset-0>div:first-child[class*="fixed"],
+.modal-backdrop {
+  background-color: rgba(0, 0, 0, 0.60) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.dark .fixed.inset-0[class*="bg-slate-900"],
+html.dark .fixed.inset-0[class*="bg-black"],
+html.dark .fixed.inset-0[class*="bg-slate-950"],
+html.dark .fixed.inset-0>div:first-child[class*="fixed"],
+html.dark .modal-backdrop {
+  background-color: rgba(0, 0, 0, 0.78) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .bg-slate-50,
@@ -145,21 +237,25 @@
   border-color: rgba(226, 232, 240, 0.70) !important;
 }
 
+/* All form controls (inputs, selects, textareas) - 100% SOLID OPAQUE, NO BLUR, NO GLASS */
 input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
 select,
 textarea {
-  background-color: rgba(255, 255, 255, 0.60) !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
-  border-color: rgba(203, 213, 225, 0.75) !important;
+  background-color: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
   color: #0f172a !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 input:focus,
 select:focus,
 textarea:focus {
-  background-color: rgba(255, 255, 255, 0.85) !important;
-  border-color: rgba(99, 102, 241, 0.8) !important;
+  background-color: #ffffff !important;
+  border-color: #6366f1 !important;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.20) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* 2. Global Glass Cards & Surfaces (Dark Mode) */
@@ -170,7 +266,7 @@ html.dark .glass-card {
   backdrop-filter: blur(16px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
   border-color: rgba(255, 255, 255, 0.10) !important;
-  box-shadow: 
+  box-shadow:
     0 12px 35px -5px rgba(0, 0, 0, 0.50),
     0 4px 15px -2px rgba(0, 0, 0, 0.30),
     inset 0 1px 1px 0 rgba(255, 255, 255, 0.14),
@@ -178,16 +274,6 @@ html.dark .glass-card {
   color: #f1f5f9;
   transform: translateZ(0);
   backface-visibility: hidden;
-}
-
-html.dark .fixed.inset-0 .bg-white {
-  background-color: rgba(17, 24, 39, 0.82) !important;
-  backdrop-filter: blur(24px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
-  box-shadow: 
-    0 25px 50px -12px rgba(0, 0, 0, 0.70),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.15) !important;
 }
 
 html.dark .bg-slate-50,
@@ -249,8 +335,8 @@ html.dark .border-slate-300 {
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
-html.dark .divide-slate-50 > :not([hidden]) ~ :not([hidden]),
-html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+html.dark .divide-slate-50> :not([hidden])~ :not([hidden]),
+html.dark .divide-slate-100> :not([hidden])~ :not([hidden]) {
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
@@ -269,15 +355,17 @@ html.dark .hover\:bg-slate-100\/80:hover {
   background-color: rgba(30, 41, 59, 0.65) !important;
 }
 
-/* 6. Inputs, Selects & Textareas in Dark Mode */
+/* 6. Inputs, Selects & Textareas in Dark Mode (100% Solid Opaque Slate-800) */
 html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
 html.dark select,
 html.dark textarea {
-  background-color: rgba(26, 34, 52, 0.60) !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
+  background-color: #1e293b !important;
+  /* Solid slate-800 */
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   color: #f8fafc !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  border: 1.5px solid #334155 !important;
+  /* Solid slate-700 */
 }
 
 /* =========================================================================
@@ -341,13 +429,85 @@ html.dark .login-card input:-webkit-autofill:active {
 html.dark input:focus,
 html.dark select:focus,
 html.dark textarea:focus {
-  background-color: rgba(30, 41, 59, 0.80) !important;
-  border-color: rgba(129, 140, 248, 0.8) !important;
+  background-color: #1e293b !important;
+  border-color: #818cf8 !important;
+  box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.25) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 html.dark input::placeholder,
 html.dark textarea::placeholder {
   color: #64748b !important;
+}
+
+/* 6. Soft Accent Badges & Chips */
+/* =========================================================================
+   FLOATING DROPDOWNS, MENUS & POPOVERS (SOLID OPAQUE ELEVATED SURFACES)
+   Guarantees that user profile menus, notification popovers, and select dropdowns
+   remain 100% solid, crisp, and completely opaque without background content bleed.
+   ========================================================================= */
+.dropdown-panel,
+.dropdown-menu,
+.profile-dropdown,
+[role="menu"] {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow:
+    0 20px 45px -10px rgba(0, 0, 0, 0.20),
+    0 10px 20px -5px rgba(0, 0, 0, 0.08),
+    0 0 0 1px rgba(0, 0, 0, 0.06) !important;
+}
+
+html.dark .dropdown-panel,
+html.dark .dropdown-menu,
+html.dark .profile-dropdown,
+html.dark [role="menu"] {
+  background-color: #0f172a !important;
+  /* Solid opaque deep slate-900 */
+  color: #f8fafc !important;
+  border: 1px solid #334155 !important;
+  /* Solid opaque slate-700 border */
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow:
+    0 25px 50px -12px rgba(0, 0, 0, 0.90),
+    0 12px 24px -6px rgba(0, 0, 0, 0.70),
+    0 0 0 1px rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Dropdown inner header in dark & light mode */
+.dropdown-panel .dropdown-header,
+.dropdown-menu .dropdown-header,
+.profile-dropdown .dropdown-header {
+  background-color: #f8fafc !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+}
+
+html.dark .dropdown-panel .dropdown-header,
+html.dark .dropdown-menu .dropdown-header,
+html.dark .profile-dropdown .dropdown-header {
+  background-color: #1e293b !important;
+  /* Solid slate-800 */
+  border-bottom: 1px solid #334155 !important;
+}
+
+/* Dropdown item hover states */
+.dropdown-panel .dropdown-item:hover,
+.dropdown-menu .dropdown-item:hover,
+.profile-dropdown .dropdown-item:hover {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+html.dark .dropdown-panel .dropdown-item:hover,
+html.dark .dropdown-menu .dropdown-item:hover,
+html.dark .profile-dropdown .dropdown-item:hover {
+  background-color: #1e293b !important;
+  color: #ffffff !important;
 }
 
 /* 6. Soft Accent Badges & Chips */
@@ -360,6 +520,7 @@ html.dark .bg-indigo-50\/90 {
   background-color: rgba(79, 70, 229, 0.18) !important;
   border-color: rgba(99, 102, 241, 0.35) !important;
 }
+
 html.dark .text-indigo-700,
 html.dark .text-indigo-800 {
   color: #a5b4fc !important;
@@ -371,6 +532,7 @@ html.dark .bg-emerald-50\/50 {
   background-color: rgba(16, 185, 129, 0.18) !important;
   border-color: rgba(16, 185, 129, 0.35) !important;
 }
+
 html.dark .text-emerald-700,
 html.dark .text-emerald-800,
 html.dark .text-emerald-900 {
@@ -383,6 +545,7 @@ html.dark .bg-amber-50\/90 {
   background-color: rgba(245, 158, 11, 0.18) !important;
   border-color: rgba(245, 158, 11, 0.35) !important;
 }
+
 html.dark .text-amber-700,
 html.dark .text-amber-800,
 html.dark .text-amber-900,
@@ -395,6 +558,7 @@ html.dark .bg-sky-50\/30 {
   background-color: rgba(14, 165, 233, 0.18) !important;
   border-color: rgba(14, 165, 233, 0.35) !important;
 }
+
 html.dark .text-sky-700,
 html.dark .text-sky-800,
 html.dark .text-sky-900 {
@@ -406,6 +570,7 @@ html.dark .bg-purple-50\/30 {
   background-color: rgba(168, 85, 247, 0.18) !important;
   border-color: rgba(168, 85, 247, 0.35) !important;
 }
+
 html.dark .text-purple-700,
 html.dark .text-purple-800,
 html.dark .text-purple-900 {
@@ -417,6 +582,7 @@ html.dark .bg-rose-50\/30 {
   background-color: rgba(244, 63, 94, 0.18) !important;
   border-color: rgba(244, 63, 94, 0.35) !important;
 }
+
 html.dark .text-rose-700,
 html.dark .text-rose-800,
 html.dark .text-rose-900 {
@@ -461,7 +627,7 @@ html.dark .shadow-2xl {
     backdrop-filter: blur(16px) saturate(180%) !important;
     -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
     border: 1px solid rgba(255, 255, 255, 0.85) !important;
-    box-shadow: 
+    box-shadow:
       0 10px 30px -5px rgba(31, 38, 135, 0.05),
       0 4px 12px -2px rgba(0, 0, 0, 0.02),
       inset 0 1px 1px 0 rgba(255, 255, 255, 0.95),
@@ -473,7 +639,7 @@ html.dark .shadow-2xl {
     backdrop-filter: blur(16px) saturate(180%) !important;
     -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
     border: 1px solid rgba(255, 255, 255, 0.10) !important;
-    box-shadow: 
+    box-shadow:
       0 12px 35px -5px rgba(0, 0, 0, 0.50),
       0 4px 15px -2px rgba(0, 0, 0, 0.30),
       inset 0 1px 1px 0 rgba(255, 255, 255, 0.14),

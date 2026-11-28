@@ -15,7 +15,7 @@ import {
   X,
   Power,
   Clock,
-  Sparkles,
+  CalendarClock,
 } from 'lucide-react';
 
 export const HolidaysPage: React.FC = () => {
@@ -424,7 +424,7 @@ export const HolidaysPage: React.FC = () => {
                         <td className="px-5 py-3.5">
                           {isUpcoming ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                              <Sparkles className="w-3 h-3" /> Upcoming
+                              <CalendarClock className="w-3 h-3" /> Upcoming
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500">

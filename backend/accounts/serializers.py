@@ -33,6 +33,7 @@ class EmployeeProfileNestedSerializer(serializers.ModelSerializer):
             'phone_number',
             'address',
             'emergency_contact',
+            'avatar',
             'created_at',
             'updated_at',
         ]
@@ -80,14 +81,25 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 
 class EmployeeSelfUpdateSerializer(serializers.ModelSerializer):
-    """Permits employee to update personal contact info and name."""
+    """Permits employee to update personal contact info, name, and profile avatar."""
     phone_number = serializers.CharField(source='profile.phone_number', required=False, allow_blank=True)
     address = serializers.CharField(source='profile.address', required=False, allow_blank=True)
     emergency_contact = serializers.CharField(source='profile.emergency_contact', required=False, allow_blank=True)
+    avatar = serializers.CharField(source='profile.avatar', required=False, allow_blank=True)
 
     class Meta:
         model = User
-        fields = ['first_name', 'last_name', 'phone_number', 'address', 'emergency_contact']
+        fields = ['first_name', 'last_name', 'phone_number', 'address', 'emergency_contact', 'avatar']
+
+    def validate_avatar(self, value):
+        if not value:
+            return ''
+        if len(value) > 3 * 1024 * 1024:
+            raise serializers.ValidationError('Avatar image data exceeds maximum allowed size (2MB).')
+        allowed_prefixes = ('/avatars/', 'data:image/png;base64,', 'data:image/jpeg;base64,', 'data:image/jpg;base64,', 'data:image/webp;base64,', 'data:image/gif;base64,')
+        if not value.startswith(allowed_prefixes):
+            raise serializers.ValidationError('Invalid avatar format. Choose a preset avatar or upload PNG/JPG/WEBP/GIF.')
+        return value
 
     def update(self, instance, validated_data):
         profile_data = validated_data.pop('profile', {})

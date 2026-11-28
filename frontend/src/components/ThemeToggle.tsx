@@ -92,8 +92,8 @@ export const ThemeToggle: React.FC = () => {
         </button>
 
         {dropdownOpen && (
-          <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-800 py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          <div className="dropdown-panel absolute right-0 mt-2 w-40 rounded-2xl shadow-2xl border py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div className="dropdown-header px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
               Appearance
             </div>
             {themes.map(({ mode, label, icon: Icon }) => {

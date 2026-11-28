@@ -53,6 +53,7 @@ class EmployeeProfile(models.Model):
     phone_number = models.CharField(_('phone number'), max_length=20, blank=True)
     address = models.TextField(_('address'), blank=True)
     emergency_contact = models.CharField(_('emergency contact'), max_length=100, blank=True)
+    avatar = models.TextField(_('avatar'), blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

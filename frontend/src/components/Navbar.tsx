@@ -5,20 +5,15 @@ import {
   Menu,
   Plus,
   CheckCheck,
-  User,
   Settings,
   LogOut,
   LogIn,
   ChevronDown,
-  Calendar,
-  Clock,
-  Sparkles,
   CheckCircle2,
 } from 'lucide-react';
 import { apiClient } from '../api/client';
 import type { NotificationItem, TodayAttendanceStatus } from '../api/types';
 import { Link, useLocation } from 'react-router-dom';
-import { SettingsModal } from './SettingsModal';
 import { captureExactLocation } from '../utils/geolocation';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -41,28 +36,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState<boolean>(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState<boolean>(false);
-  const [settingsModalOpen, setSettingsModalOpen] = useState<boolean>(false);
-  const [settingsDefaultTab, setSettingsDefaultTab] = useState<'PASSWORD' | 'PROFILE' | 'PREFERENCES'>('PASSWORD');
 
   // Quick Attendance Punch State in Navbar
   const [todayAttendance, setTodayAttendance] = useState<TodayAttendanceStatus | null>(null);
   const [punchLoading, setPunchLoading] = useState<boolean>(false);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
-  const [savedAvatar, setSavedAvatar] = useState<string | null>(() =>
-    user ? localStorage.getItem(`avatar_${user.id}`) : null
-  );
-
-  // Sync savedAvatar on event or user change
-  useEffect(() => {
-    const handleAvatarUpdate = () => {
-      setSavedAvatar(user ? localStorage.getItem(`avatar_${user.id}`) : null);
-    };
-    handleAvatarUpdate();
-    window.addEventListener('avatar-updated', handleAvatarUpdate);
-    return () => {
-      window.removeEventListener('avatar-updated', handleAvatarUpdate);
-    };
-  }, [user]);
+  const savedAvatar = user?.profile?.avatar || null;
 
   // Fetch quick attendance status for Navbar
   const fetchNavbarAttendance = async () => {
@@ -346,8 +325,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="fixed inset-0 z-40"
                   onClick={() => setNotificationsOpen(false)}
                 />
-                <div className="absolute right-0 mt-2 w-80 sm:w-88 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-800 py-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
-                  <div className="px-4 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div className="dropdown-panel absolute right-0 mt-2 w-80 sm:w-88 rounded-2xl shadow-2xl border py-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="dropdown-header px-4 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                     <span className="font-bold text-slate-900 dark:text-white text-xs">Notifications</span>
                     {unreadCount > 0 && (
                       <button
@@ -359,7 +338,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     )}
                   </div>
 
-                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-50 dark:divide-slate-800/60">
+                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                     {notifications.length === 0 ? (
                       <div className="p-6 text-center text-xs text-slate-400">
                         No notifications yet
@@ -369,8 +348,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <div
                           key={n.id}
                           onClick={() => markAsRead(n.id)}
-                          className={`p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition text-left ${
-                            !n.is_read ? 'bg-slate-50/70 dark:bg-slate-800/40' : ''
+                          className={`p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition text-left ${
+                            !n.is_read ? 'bg-slate-100 dark:bg-slate-800' : ''
                           }`}
                         >
                           <div className="flex items-start justify-between">
@@ -443,9 +422,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="fixed inset-0 z-40"
                   onClick={() => setProfileDropdownOpen(false)}
                 />
-                <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-800 py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+                <div className="dropdown-panel profile-dropdown absolute right-0 mt-2 w-72 rounded-2xl shadow-2xl border py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
                   {/* Dropdown Header Card */}
-                  <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40">
+                  <div className="dropdown-header px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 rounded-t-2xl">
                     <div className="flex items-center gap-3">
                       {savedAvatar ? (
                         <img
@@ -454,14 +433,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                           className="w-10 h-10 rounded-full object-cover border-2 border-indigo-600 shadow-xs shrink-0"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center font-bold text-sm shrink-0 border border-slate-700">
                           {user.first_name ? user.first_name[0] : user.email[0].toUpperCase()}
                         </div>
                       )}
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{user.full_name}</p>
-                        <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">{user.email}</p>
-                        <span className="inline-block mt-1 text-[9px] font-bold px-2 py-0.2 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-800/60">
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{user.email}</p>
+                        <span className="inline-block mt-1 text-[9px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-800">
                           {user.profile?.department_name || 'Engineering'}
                         </span>
                       </div>
@@ -470,75 +449,19 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                   {/* Menu Options */}
                   <div className="p-1.5 space-y-0.5">
-                    {/* Settings Option (Required) */}
-                    <button
-                      onClick={() => {
-                        setProfileDropdownOpen(false);
-                        setSettingsDefaultTab('PASSWORD');
-                        setSettingsModalOpen(true);
-                      }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 transition text-left"
-                    >
-                      <Settings className="w-4 h-4 text-indigo-600" />
-                      <div>
-                        <span>Settings</span>
-                        <span className="block text-[10px] text-slate-400 font-normal">
-                          Change password, profile images, preferences
-                        </span>
-                      </div>
-                    </button>
-
-                    {/* Change Profile Photo directly */}
-                    <button
-                      onClick={() => {
-                        setProfileDropdownOpen(false);
-                        setSettingsDefaultTab('PROFILE');
-                        setSettingsModalOpen(true);
-                      }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 transition text-left"
-                    >
-                      <Sparkles className="w-4 h-4 text-purple-600" />
-                      <div>
-                        <span>Change Profile Image</span>
-                        <span className="block text-[10px] text-slate-400 font-normal">
-                          Choose avatar or upload photo
-                        </span>
-                      </div>
-                    </button>
-
-                    {/* Profile & Hierarchy */}
+                    {/* Settings Option: Redirects to /profile page */}
                     <Link
                       to="/profile"
                       onClick={() => setProfileDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 transition"
+                      className="dropdown-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition text-left cursor-pointer"
                     >
-                      <User className="w-4 h-4 text-slate-500" />
+                      <Settings className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                       <div>
-                        <span>Employee Profile</span>
-                        <span className="block text-[10px] text-slate-400 font-normal">
-                          Designation, manager & employment IDs
+                        <span className="block font-semibold">Settings</span>
+                        <span className="block text-[10px] text-slate-400 dark:text-slate-400 font-normal">
+                          Change password, profile images, preferences
                         </span>
                       </div>
-                    </Link>
-
-                    {/* Attendance Logs */}
-                    <Link
-                      to="/attendance"
-                      onClick={() => setProfileDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 transition"
-                    >
-                      <Clock className="w-4 h-4 text-emerald-600" />
-                      <span>Attendance & Punch Log</span>
-                    </Link>
-
-                    {/* Leave Applications */}
-                    <Link
-                      to="/requests"
-                      onClick={() => setProfileDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 transition"
-                    >
-                      <Calendar className="w-4 h-4 text-sky-600" />
-                      <span>My Leave Requests</span>
                     </Link>
                   </div>
 
@@ -549,9 +472,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                         setProfileDropdownOpen(false);
                         logout();
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition text-left cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950 transition text-left cursor-pointer"
                     >
-                      <LogOut className="w-4 h-4" />
+                      <LogOut className="w-4 h-4 shrink-0" />
                       <span>Sign Out</span>
                     </button>
                   </div>
@@ -561,13 +484,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
       </header>
-
-      {/* Settings Modal */}
-      <SettingsModal
-        isOpen={settingsModalOpen}
-        onClose={() => setSettingsModalOpen(false)}
-        defaultTab={settingsDefaultTab}
-      />
     </>
   );
 };

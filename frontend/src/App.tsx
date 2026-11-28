@@ -25,10 +25,8 @@ import { DepartmentsPage } from './pages/hr/DepartmentsPage';
 import { EmployeesPage } from './pages/hr/EmployeesPage';
 import { HolidaysPage } from './pages/hr/HolidaysPage';
 import { LeavePoliciesPage } from './pages/hr/LeavePoliciesPage';
-import { useFluidScroll } from './hooks/useFluidScroll';
 
 const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  useFluidScroll();
   const { user } = useAuth();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);

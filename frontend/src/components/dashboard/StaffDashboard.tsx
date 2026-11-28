@@ -27,7 +27,6 @@ import {
   Upload,
   MessageSquare,
   ShieldCheck,
-  Sparkles,
   X,
   CalendarCheck,
   Check,
@@ -310,7 +309,7 @@ export const StaffDashboard: React.FC = () => {
                 Performance Tier
               </span>
               <span className="text-sm font-black text-emerald-700 mt-1 inline-flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-emerald-600" />
+                <Award className="w-4 h-4 text-emerald-600" />
                 Top 5% Staff Performer
               </span>
             </div>

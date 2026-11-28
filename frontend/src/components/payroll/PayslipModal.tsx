@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type { Payslip, PayslipTheme } from '../../api/types';
 import {
   X,
@@ -50,10 +51,10 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
     window.print();
   };
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 print:p-0 print:bg-white print:fixed print:inset-0">
+  return createPortal(
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 flex items-center justify-center p-3 sm:p-6 print:p-0 print:bg-white print:fixed print:inset-0">
       {/* Top Floating Action Bar (Hidden on print) */}
-      <div className="fixed top-4 right-4 z-50 flex items-center gap-2 print:hidden bg-white/90 backdrop-blur-md px-3 py-2 rounded-xl shadow-lg border border-slate-200">
+      <div className="fixed top-4 right-4 z-50 flex items-center gap-2 print:hidden bg-white dark:bg-slate-900 px-3 py-2 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800">
         <button
           onClick={handlePrint}
           className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-all focus:ring-2 focus:ring-indigo-500"
@@ -426,6 +427,7 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

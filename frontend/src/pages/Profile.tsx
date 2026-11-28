@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiClient } from '../api/client';
 import {
@@ -11,14 +12,14 @@ import {
   CheckCircle2,
   AlertCircle,
   MapPin,
-  HeartHandshake,
+  PhoneCall,
   ShieldCheck,
   UserCheck,
   X,
   BadgeInfo,
   Camera,
   Trash2,
-  Sparkles,
+  UserCircle,
   Check,
 } from 'lucide-react';
 import { PRESET_AVATARS } from '../constants/avatars';
@@ -36,12 +37,12 @@ export const Profile: React.FC = () => {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Profile Image State
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(() =>
-    user ? localStorage.getItem(`avatar_${user.id}`) : null
-  );
+  // Profile Image State (backed by PostgreSQL via user.profile.avatar)
+  const [avatarSaving, setAvatarSaving] = useState(false);
   const [isPresetModalOpen, setIsPresetModalOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const avatarUrl = user?.profile?.avatar || null;
 
   useEffect(() => {
     if (user) {
@@ -50,9 +51,43 @@ export const Profile: React.FC = () => {
       setPhoneNumber(user.profile?.phone_number || '');
       setAddress(user.profile?.address || '');
       setEmergencyContact(user.profile?.emergency_contact || '');
-      setAvatarUrl(localStorage.getItem(`avatar_${user.id}`));
     }
   }, [user]);
+
+  // Lock background page scroll while avatar modal is open
+  useEffect(() => {
+    if (!isPresetModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsPresetModalOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isPresetModalOpen]);
+
+  const persistAvatar = async (nextAvatar: string, successText: string) => {
+    if (!user) return;
+    setAvatarSaving(true);
+    setSuccessMsg(null);
+    setErrorMsg(null);
+    try {
+      await apiClient.patch('/employees/me/', { avatar: nextAvatar });
+      localStorage.removeItem(`avatar_${user.id}`);
+      await refreshUser();
+      setSuccessMsg(successText);
+    } catch (err: any) {
+      const detail = err.response?.data?.avatar?.[0] || err.response?.data?.detail;
+      setErrorMsg(detail || 'Failed to save profile picture.');
+    } finally {
+      setAvatarSaving(false);
+    }
+  };
 
   // Profile Picture Upload Handler
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -70,13 +105,9 @@ export const Profile: React.FC = () => {
     }
 
     const reader = new FileReader();
-    reader.onloadend = () => {
+    reader.onloadend = async () => {
       const base64String = reader.result as string;
-      localStorage.setItem(`avatar_${user.id}`, base64String);
-      setAvatarUrl(base64String);
-      window.dispatchEvent(new Event('avatar-updated'));
-      setSuccessMsg('Profile picture updated successfully!');
-      setErrorMsg(null);
+      await persistAvatar(base64String, 'Profile picture updated successfully!');
     };
     reader.readAsDataURL(file);
     // Reset input so re-uploading same file triggers change
@@ -84,24 +115,16 @@ export const Profile: React.FC = () => {
   };
 
   // Preset Avatar Selection Handler
-  const handleSelectPreset = (url: string) => {
+  const handleSelectPreset = async (url: string) => {
     if (!user) return;
-    localStorage.setItem(`avatar_${user.id}`, url);
-    setAvatarUrl(url);
-    window.dispatchEvent(new Event('avatar-updated'));
     setIsPresetModalOpen(false);
-    setSuccessMsg('Profile avatar updated successfully!');
-    setErrorMsg(null);
+    await persistAvatar(url, 'Profile avatar updated successfully!');
   };
 
   // Remove Profile Picture Handler
-  const handleRemoveAvatar = () => {
+  const handleRemoveAvatar = async () => {
     if (!user) return;
-    localStorage.removeItem(`avatar_${user.id}`);
-    setAvatarUrl(null);
-    window.dispatchEvent(new Event('avatar-updated'));
-    setSuccessMsg('Profile picture removed. Initials will be displayed.');
-    setErrorMsg(null);
+    await persistAvatar('', 'Profile picture removed. Initials will be displayed.');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -226,8 +249,9 @@ export const Profile: React.FC = () => {
 
               <button
                 type="button"
+                disabled={avatarSaving}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-98 text-slate-700 text-xs font-bold shadow-2xs transition cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-98 text-slate-700 text-xs font-bold shadow-2xs transition cursor-pointer disabled:opacity-50"
               >
                 <Camera className="w-3.5 h-3.5 text-indigo-600" />
                 <span>{avatarUrl ? 'Update Photo' : 'Add Photo'}</span>
@@ -235,18 +259,20 @@ export const Profile: React.FC = () => {
 
               <button
                 type="button"
+                disabled={avatarSaving}
                 onClick={() => setIsPresetModalOpen(true)}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-98 text-slate-700 text-xs font-bold shadow-2xs transition cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-98 text-slate-700 text-xs font-bold shadow-2xs transition cursor-pointer disabled:opacity-50"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                <UserCircle className="w-3.5 h-3.5 text-indigo-600" />
                 <span>Choose Avatar</span>
               </button>
 
               {avatarUrl && (
                 <button
                   type="button"
+                  disabled={avatarSaving}
                   onClick={handleRemoveAvatar}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/60 hover:bg-rose-100/80 active:scale-98 text-rose-700 text-xs font-bold shadow-2xs transition cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/60 hover:bg-rose-100/80 active:scale-98 text-rose-700 text-xs font-bold shadow-2xs transition cursor-pointer disabled:opacity-50"
                   title="Remove custom photo and restore initials"
                 >
                   <Trash2 className="w-3.5 h-3.5 text-rose-600" />
@@ -275,85 +301,112 @@ export const Profile: React.FC = () => {
       </div>
 
       {/* Preset Avatars Selection Modal */}
-      {isPresetModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
-                  <Sparkles className="w-5 h-5" />
+      {isPresetModalOpen &&
+        createPortal(
+          <>
+            {/* Solid Dimming Backdrop */}
+            <div
+              className="modal-backdrop"
+              style={{ position: 'fixed', inset: 0, zIndex: 9998 }}
+              onClick={() => setIsPresetModalOpen(false)}
+            />
+
+            {/* Strictly Viewport-Centered Dialog Wrapper */}
+            <div
+              style={{
+                position: 'fixed',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                zIndex: 9999,
+                width: 'min(48rem, calc(100vw - 2rem))',
+              }}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="choose-avatar-title"
+                className="modal-card bg-white dark:bg-slate-900 rounded-2xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[85vh]"
+              >
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 shrink-0">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+                      <UserCircle className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 id="choose-avatar-title" className="text-base font-bold text-slate-900 dark:text-white">
+                        Choose Profile Avatar
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Select an avatar from your library or upload a custom image.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsPresetModalOpen(false)}
+                    className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                    title="Close"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
                 </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">Choose Profile Avatar</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Select an avatar from your library or upload a custom image.
-                  </p>
+
+                <div className="flex-1 overflow-y-auto min-h-0 py-4 pr-1">
+                  <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-7 gap-3 sm:gap-3.5">
+                    {PRESET_AVATARS.map((av, idx) => {
+                      const isSelected = avatarUrl === av;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => handleSelectPreset(av)}
+                          className={`relative rounded-xl overflow-hidden cursor-pointer border-2 transition-all duration-150 aspect-square group shadow-2xs focus:outline-hidden ${isSelected
+                            ? 'border-indigo-600 ring-2 ring-indigo-500/30 scale-98'
+                            : 'border-slate-200 dark:border-slate-700 hover:border-indigo-400 hover:shadow-md hover:scale-102'
+                            }`}
+                        >
+                          <img
+                            src={av}
+                            alt={`Avatar option ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                          />
+                          {isSelected && (
+                            <div className="absolute inset-0 bg-indigo-600/30 flex items-center justify-center">
+                              <div className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-md">
+                                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                              </div>
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="text-xs sm:text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950 transition cursor-pointer"
+                  >
+                    <Camera className="w-4 h-4" />
+                    <span>Upload custom photo</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsPresetModalOpen(false)}
+                    className="px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition cursor-pointer"
+                  >
+                    Close
+                  </button>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsPresetModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"
-                title="Close"
-              >
-                <X className="w-5 h-5" />
-              </button>
             </div>
-
-            <div className="flex-1 overflow-y-auto py-4 pr-1">
-              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-7 gap-3 sm:gap-3.5">
-                {PRESET_AVATARS.map((av, idx) => {
-                  const isSelected = avatarUrl === av;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => handleSelectPreset(av)}
-                      className={`relative rounded-xl overflow-hidden cursor-pointer border-2 transition-all duration-150 aspect-square group shadow-2xs focus:outline-hidden ${
-                        isSelected
-                          ? 'border-indigo-600 ring-2 ring-indigo-500/30 scale-98'
-                          : 'border-slate-200 hover:border-indigo-400 hover:shadow-md hover:scale-102'
-                      }`}
-                    >
-                      <img
-                        src={av}
-                        alt={`Avatar option ${idx + 1}`}
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                      />
-                      {isSelected && (
-                        <div className="absolute inset-0 bg-indigo-600/30 backdrop-blur-[1px] flex items-center justify-center">
-                          <div className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-md">
-                            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                          </div>
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="text-xs sm:text-sm font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-indigo-50 transition cursor-pointer"
-              >
-                <Camera className="w-4 h-4" />
-                <span>Upload custom photo</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsPresetModalOpen(false)}
-                className="px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </>,
+          document.body
+        )}
 
       {/* Two Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -414,10 +467,10 @@ export const Profile: React.FC = () => {
                 <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
                 {user.profile?.joining_date
                   ? new Date(user.profile.joining_date).toLocaleDateString(undefined, {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    })
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                  })
                   : 'Recorded upon onboarding'}
               </p>
             </div>
@@ -495,7 +548,7 @@ export const Profile: React.FC = () => {
                   Emergency Contact
                 </label>
                 <div className="relative">
-                  <HeartHandshake className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 sm:top-4" />
+                  <PhoneCall className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 sm:top-4" />
                   <input
                     type="text"
                     placeholder="Name & Relationship (e.g. Spouse / +1...)"
