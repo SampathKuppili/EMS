@@ -6,6 +6,7 @@ from django.utils.translation import gettext_lazy as _
 class Department(models.Model):
     name = models.CharField(_('name'), max_length=100, unique=True)
     description = models.TextField(_('description'), blank=True)
+    is_active = models.BooleanField(_('is active'), default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -68,6 +69,7 @@ class Holiday(models.Model):
     date = models.DateField(_('date'), unique=True, db_index=True)
     name = models.CharField(_('holiday name'), max_length=150)
     description = models.TextField(_('description'), blank=True)
+    is_active = models.BooleanField(_('is active'), default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

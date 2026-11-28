@@ -11,6 +11,7 @@ import type {
   User,
 } from '../api/types';
 import { PayslipModal } from '../components/payroll/PayslipModal';
+import { Pagination } from '../components/common/Pagination';
 import {
   DollarSign,
   FileText,
@@ -48,6 +49,10 @@ export const Payroll: React.FC = () => {
   // Selected Payslip for printing/modal
   const [viewingPayslip, setViewingPayslip] = useState<Payslip | null>(null);
   const [previewTheme, setPreviewTheme] = useState<PayslipTheme | undefined>(undefined);
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
 
   // Batch Payroll Generation Modal
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
@@ -128,6 +133,15 @@ export const Payroll: React.FC = () => {
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, pageSize]);
+
+  const paginatedPayslips = payslips.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const paginatedSalaries = salaries.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const paginatedTaxes = taxes.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const paginatedTemplates = templates.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   // Batch payroll generation
   const handleGenerateBatch = async (e: React.FormEvent) => {
@@ -378,7 +392,8 @@ export const Payroll: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              <div className="overflow-x-auto">
               <table className="w-full text-left text-xs text-slate-600">
                 <thead className="bg-slate-50/80 text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
                   <tr>
@@ -393,7 +408,7 @@ export const Payroll: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-sans">
-                  {payslips.map((slip) => (
+                  {paginatedPayslips.map((slip) => (
                     <tr key={slip.id} className="hover:bg-slate-50/60 transition-colors">
                       <td className="px-5 py-3.5 font-mono font-semibold text-slate-800">
                         {slip.payslip_number}
@@ -447,7 +462,16 @@ export const Payroll: React.FC = () => {
                 </tbody>
               </table>
             </div>
-          )}
+
+            <Pagination
+              currentPage={currentPage}
+              totalItems={payslips.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={setPageSize}
+            />
+          </>
+        )}
         </div>
       )}
 
@@ -490,7 +514,7 @@ export const Payroll: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-sans">
-                {salaries.map((s) => (
+                {paginatedSalaries.map((s) => (
                   <tr key={s.id} className="hover:bg-slate-50/60 transition-colors">
                     <td className="px-5 py-3.5">
                       <p className="font-semibold text-slate-800">{s.employee_name}</p>
@@ -540,6 +564,14 @@ export const Payroll: React.FC = () => {
               </tbody>
             </table>
           </div>
+
+          <Pagination
+            currentPage={currentPage}
+            totalItems={salaries.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+          />
         </div>
       )}
 
@@ -582,7 +614,7 @@ export const Payroll: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-sans">
-                {taxes.map((t) => (
+                {paginatedTaxes.map((t) => (
                   <tr key={t.id} className="hover:bg-slate-50/60 transition-colors">
                     <td className="px-5 py-3.5">
                       <p className="font-semibold text-slate-800">{t.employee_name}</p>
@@ -631,6 +663,14 @@ export const Payroll: React.FC = () => {
               </tbody>
             </table>
           </div>
+
+          <Pagination
+            currentPage={currentPage}
+            totalItems={taxes.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+          />
         </div>
       )}
 
@@ -664,7 +704,7 @@ export const Payroll: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {templates.map((tpl) => (
+            {paginatedTemplates.map((tpl) => (
               <div
                 key={tpl.id}
                 className={`bg-white rounded-2xl border ${
@@ -731,6 +771,14 @@ export const Payroll: React.FC = () => {
               </div>
             ))}
           </div>
+
+          <Pagination
+            currentPage={currentPage}
+            totalItems={templates.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+          />
         </div>
       )}
 

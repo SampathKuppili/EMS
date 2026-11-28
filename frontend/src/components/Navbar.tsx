@@ -46,8 +46,21 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [todayAttendance, setTodayAttendance] = useState<TodayAttendanceStatus | null>(null);
   const [punchLoading, setPunchLoading] = useState<boolean>(false);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
+  const [savedAvatar, setSavedAvatar] = useState<string | null>(() =>
+    user ? localStorage.getItem(`avatar_${user.id}`) : null
+  );
 
-  const savedAvatar = user ? localStorage.getItem(`avatar_${user.id}`) : null;
+  // Sync savedAvatar on event or user change
+  useEffect(() => {
+    const handleAvatarUpdate = () => {
+      setSavedAvatar(user ? localStorage.getItem(`avatar_${user.id}`) : null);
+    };
+    handleAvatarUpdate();
+    window.addEventListener('avatar-updated', handleAvatarUpdate);
+    return () => {
+      window.removeEventListener('avatar-updated', handleAvatarUpdate);
+    };
+  }, [user]);
 
   // Fetch quick attendance status for Navbar
   const fetchNavbarAttendance = async () => {

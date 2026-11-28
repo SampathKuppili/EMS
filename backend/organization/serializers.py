@@ -1,4 +1,4 @@
-﻿from rest_framework import serializers
+from rest_framework import serializers
 from organization.models import Department, EmployeeProfile, Holiday
 from accounts.serializers import BasicUserSerializer
 
@@ -8,13 +8,13 @@ class DepartmentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Department
-        fields = ['id', 'name', 'description', 'employee_count', 'created_at', 'updated_at']
+        fields = ['id', 'name', 'description', 'is_active', 'employee_count', 'created_at', 'updated_at']
 
 
 class HolidaySerializer(serializers.ModelSerializer):
     class Meta:
         model = Holiday
-        fields = ['id', 'date', 'name', 'description', 'created_at']
+        fields = ['id', 'date', 'name', 'description', 'is_active', 'created_at']
 
 
 class EmployeeProfileSerializer(serializers.ModelSerializer):

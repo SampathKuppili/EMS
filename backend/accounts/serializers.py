@@ -1,4 +1,4 @@
-﻿from rest_framework import serializers
+from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from accounts.models import User
 from organization.models import EmployeeProfile, Department
@@ -180,3 +180,38 @@ class HRUserCreateUpdateSerializer(serializers.ModelSerializer):
             phone_number=phone,
         )
         return user
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop('password', None)
+        emp_code = validated_data.pop('employee_code', None)
+        dept = validated_data.pop('department_id', None)
+        manager = validated_data.pop('manager_id', None)
+        designation = validated_data.pop('designation', None)
+        joining_date = validated_data.pop('joining_date', None)
+        phone = validated_data.pop('phone_number', None)
+
+        if password:
+            instance.set_password(password)
+
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+
+        profile, _ = EmployeeProfile.objects.get_or_create(
+            user=instance,
+            defaults={'employee_code': f"EMP-{instance.id:04d}"}
+        )
+        if emp_code:
+            profile.employee_code = emp_code
+        if dept is not None or 'department_id' in self.initial_data:
+            profile.department = dept
+        if manager is not None or 'manager_id' in self.initial_data:
+            profile.manager = manager
+        if designation is not None:
+            profile.designation = designation
+        if joining_date is not None:
+            profile.joining_date = joining_date
+        if phone is not None:
+            profile.phone_number = phone
+        profile.save()
+        return instance

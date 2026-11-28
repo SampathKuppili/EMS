@@ -13,7 +13,6 @@ import { MyRequests } from './pages/MyRequests';
 import { LeaveBalances } from './pages/LeaveBalances';
 import { ManagerInbox } from './pages/ManagerInbox';
 import { TeamCalendar } from './pages/TeamCalendar';
-import { HRManagement } from './pages/HRManagement';
 import { Profile } from './pages/Profile';
 import { Notifications } from './pages/Notifications';
 import { Reports } from './pages/Reports';
@@ -21,6 +20,10 @@ import { Attendance } from './pages/Attendance';
 import { Reimbursements } from './pages/Reimbursements';
 import { Documents } from './pages/Documents';
 import { Payroll } from './pages/Payroll';
+import { DepartmentsPage } from './pages/hr/DepartmentsPage';
+import { EmployeesPage } from './pages/hr/EmployeesPage';
+import { HolidaysPage } from './pages/hr/HolidaysPage';
+import { LeavePoliciesPage } from './pages/hr/LeavePoliciesPage';
 
 const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
@@ -199,26 +202,51 @@ export const App: React.FC = () => {
               </ProtectedRoute>
             }
           />
+          {/* Admin & HR Management Sub-pages */}
           <Route
-            path="/hr"
+            path="/hr/departments"
             element={
               <ProtectedRoute allowedRoles={['ADMIN', 'HR_MANAGER']}>
                 <AppLayout>
-                  <HRManagement />
+                  <DepartmentsPage />
                 </AppLayout>
               </ProtectedRoute>
             }
           />
           <Route
-            path="/leave-types"
+            path="/hr/employees"
             element={
               <ProtectedRoute allowedRoles={['ADMIN', 'HR_MANAGER']}>
                 <AppLayout>
-                  <HRManagement defaultTab="LEAVE_TYPES" />
+                  <EmployeesPage />
                 </AppLayout>
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/hr/holidays"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN', 'HR_MANAGER']}>
+                <AppLayout>
+                  <HolidaysPage />
+                </AppLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/hr/leave-policies"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN', 'HR_MANAGER']}>
+                <AppLayout>
+                  <LeavePoliciesPage />
+                </AppLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Legacy / Direct Redirects */}
+          <Route path="/hr" element={<Navigate to="/hr/departments" replace />} />
+          <Route path="/leave-types" element={<Navigate to="/hr/leave-policies" replace />} />
           <Route
             path="/reports"
             element={

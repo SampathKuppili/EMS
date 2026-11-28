@@ -4,6 +4,7 @@ import { apiClient } from '../api/client';
 import type { AttendanceRecord, AttendanceSummary, User } from '../api/types';
 import { AttendanceBadge } from '../components/AttendanceBadge';
 import { AttendancePunchWidget } from '../components/AttendancePunchWidget';
+import { Pagination } from '../components/common/Pagination';
 import {
   Clock,
   Search,
@@ -25,6 +26,8 @@ export const Attendance: React.FC = () => {
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
 
   // Data states
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
@@ -125,6 +128,15 @@ export const Attendance: React.FC = () => {
       setSelectedMonth((prev) => prev + 1);
     }
   };
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedYear, selectedMonth, selectedEmployeeId, statusFilter, searchQuery, pageSize]);
+
+  const paginatedRecords = records.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
 
   // Run auto-classification
   const handleAutoClassify = async () => {
@@ -452,7 +464,8 @@ export const Attendance: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
@@ -466,7 +479,7 @@ export const Attendance: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {records.map((rec) => {
+                {paginatedRecords.map((rec) => {
                   const checkInTime = rec.check_in
                     ? new Date(rec.check_in).toLocaleTimeString([], {
                         hour: '2-digit',
@@ -541,7 +554,16 @@ export const Attendance: React.FC = () => {
               </tbody>
             </table>
           </div>
-        )}
+
+          <Pagination
+            currentPage={currentPage}
+            totalItems={records.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+          />
+        </>
+      )}
       </div>
 
       {/* Auto Classify Modal for HR & Admins */}

@@ -1,5 +1,5 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
   LayoutDashboard,
@@ -21,6 +21,9 @@ import {
   Receipt,
   FileText,
   DollarSign,
+  ChevronDown,
+  Building,
+  Users,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -32,13 +35,20 @@ interface SidebarProps {
   onToggleCollapse?: () => void;
 }
 
-interface NavItem {
+interface NavSubItem {
   label: string;
   to: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+interface NavItem {
+  label: string;
+  to?: string;
   icon: React.ComponentType<{ className?: string }>;
   end?: boolean;
   badge?: number;
   badgeColor?: string;
+  children?: NavSubItem[];
 }
 
 interface NavSection {
@@ -55,13 +65,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCollapse,
 }) => {
   const { user, logout } = useAuth();
+  const location = useLocation();
+  const [adminDropdownOpen, setAdminDropdownOpen] = useState(true);
+
+  // Auto-expand admin dropdown if navigating within admin pages
+  useEffect(() => {
+    if (location.pathname.startsWith('/hr') || location.pathname.startsWith('/leave-types')) {
+      setAdminDropdownOpen(true);
+    }
+  }, [location.pathname]);
+
+  const [savedAvatar, setSavedAvatar] = useState<string | null>(() =>
+    user ? localStorage.getItem(`avatar_${user.id}`) : null
+  );
+
+  useEffect(() => {
+    const handleAvatarUpdate = () => {
+      setSavedAvatar(user ? localStorage.getItem(`avatar_${user.id}`) : null);
+    };
+    handleAvatarUpdate();
+    window.addEventListener('avatar-updated', handleAvatarUpdate);
+    return () => {
+      window.removeEventListener('avatar-updated', handleAvatarUpdate);
+    };
+  }, [user]);
+
   if (!user) return null;
 
   const isAdmin = user.role === 'ADMIN' || user.is_admin;
   const isHR = isAdmin || user.role === 'HR_MANAGER' || Boolean(user.is_hr);
   const isManager = user.role === 'MANAGER' || isHR;
-
-  const savedAvatar = localStorage.getItem(`avatar_${user.id}`);
 
   const sections: NavSection[] = [
     {
@@ -100,8 +133,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {
             title: 'Administration',
             items: [
-              { label: 'Admin & HR Management', to: '/hr', icon: ShieldCheck },
-              { label: 'Leave Types & Policies', to: '/leave-types', icon: Briefcase },
+              {
+                label: 'Admin & HR Management',
+                icon: ShieldCheck,
+                children: [
+                  { label: 'Departments', to: '/hr/departments', icon: Building },
+                  { label: 'Employees', to: '/hr/employees', icon: Users },
+                  { label: 'Holidays', to: '/hr/holidays', icon: CalendarDays },
+                  { label: 'Leave Policies', to: '/hr/leave-policies', icon: Briefcase },
+                ],
+              },
             ],
           },
         ]
@@ -197,10 +238,96 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="space-y-0.5">
               {sec.items.map((item) => {
                 const Icon = item.icon;
+
+                // Handle Submenu Dropdown Items (e.g. Admin & HR Management)
+                if (item.children && item.children.length > 0) {
+                  const isAnyChildActive = item.children.some((c) =>
+                    location.pathname.startsWith(c.to)
+                  );
+
+                  if (collapsed) {
+                    return (
+                      <NavLink
+                        key={item.label}
+                        to={item.children[0].to}
+                        onClick={onCloseMobile}
+                        title={item.label}
+                        className={
+                          `relative flex items-center justify-center p-2.5 rounded-lg text-xs font-semibold transition ${
+                            isAnyChildActive
+                              ? 'bg-indigo-50/90 text-indigo-700 font-bold border border-indigo-200/60'
+                              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                          }`
+                        }
+                      >
+                        <Icon
+                          className={`w-4 h-4 shrink-0 ${
+                            isAnyChildActive ? 'text-indigo-600' : 'text-slate-400'
+                          }`}
+                        />
+                      </NavLink>
+                    );
+                  }
+
+                  return (
+                    <div key={item.label} className="space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setAdminDropdownOpen((prev) => !prev)}
+                        className={`w-full flex items-center justify-between rounded-lg text-xs font-semibold px-3 py-2 transition duration-150 cursor-pointer ${
+                          isAnyChildActive
+                            ? 'bg-indigo-50/70 text-indigo-800 font-bold'
+                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Icon
+                            className={`w-4 h-4 shrink-0 transition ${
+                              isAnyChildActive ? 'text-indigo-600' : 'text-slate-400'
+                            }`}
+                          />
+                          <span>{item.label}</span>
+                        </div>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+                            adminDropdownOpen ? 'rotate-180 text-indigo-600' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {adminDropdownOpen && (
+                        <div className="pl-3.5 pr-1 py-1 space-y-0.5 border-l-2 border-indigo-100 ml-4 my-0.5">
+                          {item.children.map((child) => {
+                            const ChildIcon = child.icon;
+                            return (
+                              <NavLink
+                                key={child.to}
+                                to={child.to}
+                                onClick={onCloseMobile}
+                                className={({ isActive }) =>
+                                  `flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
+                                    isActive
+                                      ? 'bg-indigo-50 text-indigo-700 font-bold shadow-2xs border border-indigo-100'
+                                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                                  }`
+                                }
+                              >
+                                <ChildIcon className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                                <span>{child.label}</span>
+                              </NavLink>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                // Standard Flat NavLink
                 return (
                   <NavLink
                     key={item.to}
-                    to={item.to}
+                    to={item.to!}
                     end={item.end}
                     onClick={onCloseMobile}
                     title={collapsed ? item.label : undefined}

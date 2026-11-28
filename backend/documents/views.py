@@ -1,4 +1,5 @@
 from rest_framework import viewsets, permissions, status
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from django.db.models import Q
@@ -56,3 +57,60 @@ class EmployeeDocumentViewSet(viewsets.ModelViewSet):
             instance.delete()
         else:
             raise PermissionDenied("You do not have permission to delete this document.")
+
+    @action(detail=False, methods=['post'], url_path='request-update')
+    def request_document_update(self, request):
+        """Allows HR or Admin to dispatch document submission requests to employees."""
+        user = request.user
+        if user.role not in [User.Role.ADMIN, User.Role.HR_MANAGER] and not user.is_superuser:
+            raise PermissionDenied("Only Admin or HR can request document updates.")
+
+        employee_id = request.data.get('employee_id')
+        title = request.data.get('title', 'Document Verification & Update')
+        category = request.data.get('category', 'ID_PROOF')
+        notes = request.data.get('notes', 'Please upload or update your records with this document.')
+        due_date = request.data.get('due_date', '')
+
+        try:
+            target_employee = User.objects.get(id=employee_id)
+        except User.DoesNotExist:
+            return Response({'detail': 'Employee not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        from notifications.models import Notification
+        msg = f"{notes} (Category: {category})"
+        if due_date:
+            msg += f" — Due by: {due_date}"
+
+        notif = Notification.objects.create(
+            recipient=target_employee,
+            title=f"Document Update Requested: {title}",
+            message=msg,
+            link="/documents",
+        )
+        return Response({
+            'detail': f"Document request successfully sent to {target_employee.full_name}.",
+            'notification_id': notif.id,
+        }, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=['get'], url_path='my-requests')
+    def my_document_requests(self, request):
+        """Returns document-related notifications and pending action requests for current user."""
+        user = request.user
+        from notifications.models import Notification
+        reqs = Notification.objects.filter(
+            recipient=user,
+            title__icontains='Document'
+        ).order_by('-created_at')[:10]
+
+        data = [
+            {
+                'id': n.id,
+                'title': n.title,
+                'message': n.message,
+                'link': n.link or '/documents',
+                'is_read': n.is_read,
+                'created_at': n.created_at,
+            }
+            for n in reqs
+        ]
+        return Response(data, status=status.HTTP_200_OK)

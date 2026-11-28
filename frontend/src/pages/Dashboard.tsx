@@ -9,7 +9,7 @@ import { HRGreetingSection } from '../components/dashboard/HRGreetingSection';
 import { HRAttendanceSummaryCard } from '../components/dashboard/HRAttendanceSummaryCard';
 import { HRUpcomingHolidaysCard } from '../components/dashboard/HRUpcomingHolidaysCard';
 import { HRStaffByDepartmentCard } from '../components/dashboard/HRStaffByDepartmentCard';
-import { HRUnauthorizedCard } from '../components/dashboard/HRUnauthorizedCard';
+import { StaffDashboard } from '../components/dashboard/StaffDashboard';
 
 // Real-time Widgets & Deep Analytics Components
 import { AttendancePunchWidget } from '../components/AttendancePunchWidget';
@@ -38,9 +38,10 @@ export const Dashboard: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [showDeepAnalytics, setShowDeepAnalytics] = useState<boolean>(true);
 
-  // Role validation: Restrict this executive overview to HR Managers and Admins
+  // Role validation: Restrict executive overview to HR Managers and Admins
   const isAdmin = Boolean(user?.role === 'ADMIN' || user?.is_admin);
   const isHR = Boolean(isAdmin || user?.role === 'HR_MANAGER' || user?.is_hr);
+  const [viewMode, setViewMode] = useState<'EXECUTIVE' | 'STAFF'>(isHR ? 'EXECUTIVE' : 'STAFF');
 
   const fetchHRAnalytics = async () => {
     try {
@@ -91,9 +92,32 @@ export const Dashboard: React.FC = () => {
     );
   }
 
-  // Graceful handling of unauthorized access for regular employees or interns
+  // If regular staff (Employee, Intern), directly display the Staff Dashboard
   if (!isHR) {
-    return <HRUnauthorizedCard userRole={user?.role} />;
+    return <StaffDashboard />;
+  }
+
+  // If HR/Admin chooses personal staff view
+  if (viewMode === 'STAFF') {
+    return (
+      <div className="space-y-4">
+        <div className="flex justify-between items-center bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-slate-500">Currently viewing:</span>
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">
+              Personal Staff Dashboard
+            </span>
+          </div>
+          <button
+            onClick={() => setViewMode('EXECUTIVE')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition active:scale-98 cursor-pointer"
+          >
+            <span>&larr; Switch to HR Executive Overview</span>
+          </button>
+        </div>
+        <StaffDashboard />
+      </div>
+    );
   }
 
   const displayTotalEmployees = analytics?.kpis.total_employees || 11;
@@ -102,6 +126,24 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* View Switcher for HR & Admins */}
+      <div className="flex items-center justify-between pb-1">
+        <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-bold">
+          <button
+            onClick={() => setViewMode('EXECUTIVE')}
+            className="px-3 py-1.5 rounded-lg transition cursor-pointer bg-white text-slate-900 shadow-2xs"
+          >
+            HR Executive Overview
+          </button>
+          <button
+            onClick={() => setViewMode('STAFF')}
+            className="px-3 py-1.5 rounded-lg transition cursor-pointer text-slate-500 hover:text-slate-900"
+          >
+            My Staff View
+          </button>
+        </div>
+      </div>
+
       {/* 1. PERSONALIZED TIME-BASED GREETING SECTION */}
       <HRGreetingSection onboardLink="/hr" calendarLink="/calendar" />
 

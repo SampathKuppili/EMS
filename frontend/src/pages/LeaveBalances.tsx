@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiClient } from '../api/client';
 import type { LeaveBalance, LeaveType, User } from '../api/types';
+import { Pagination } from '../components/common/Pagination';
 import {
   WalletCards,
   Calendar,
@@ -21,6 +22,8 @@ export const LeaveBalances: React.FC = () => {
   const [year, setYear] = useState<number>(new Date().getFullYear());
   const [teamMembers, setTeamMembers] = useState<User[]>([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
 
   // Allocation Modal for HR / Managers
   const [showAllocateModal, setShowAllocateModal] = useState<boolean>(false);
@@ -71,6 +74,15 @@ export const LeaveBalances: React.FC = () => {
   useEffect(() => {
     fetchBalances();
   }, [year, selectedEmployeeId]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [year, selectedEmployeeId, pageSize]);
+
+  const paginatedBalances = balances.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
 
   const handleAllocateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -195,8 +207,9 @@ export const LeaveBalances: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {balances.map((b) => {
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {paginatedBalances.map((b) => {
             const allocated = parseFloat(b.allocated_days || '0');
             const carried = parseFloat(b.carried_forward_days || '0');
             const total = parseFloat(b.total_allocated_days || String(allocated + carried));
@@ -289,7 +302,16 @@ export const LeaveBalances: React.FC = () => {
             );
           })}
         </div>
-      )}
+
+        <Pagination
+          currentPage={currentPage}
+          totalItems={balances.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
+      </>
+    )}
 
       {/* Allocation Modal for HR/Managers */}
       {showAllocateModal && (

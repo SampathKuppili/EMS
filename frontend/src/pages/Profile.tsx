@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiClient } from '../api/client';
 import {
@@ -16,7 +16,12 @@ import {
   UserCheck,
   X,
   BadgeInfo,
+  Camera,
+  Trash2,
+  Sparkles,
+  Check,
 } from 'lucide-react';
+import { PRESET_AVATARS } from '../constants/avatars';
 
 export const Profile: React.FC = () => {
   const { user, refreshUser } = useAuth();
@@ -31,6 +36,13 @@ export const Profile: React.FC = () => {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Profile Image State
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(() =>
+    user ? localStorage.getItem(`avatar_${user.id}`) : null
+  );
+  const [isPresetModalOpen, setIsPresetModalOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     if (user) {
       setFirstName(user.first_name || '');
@@ -38,8 +50,59 @@ export const Profile: React.FC = () => {
       setPhoneNumber(user.profile?.phone_number || '');
       setAddress(user.profile?.address || '');
       setEmergencyContact(user.profile?.emergency_contact || '');
+      setAvatarUrl(localStorage.getItem(`avatar_${user.id}`));
     }
   }, [user]);
+
+  // Profile Picture Upload Handler
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    if (file.size > 2 * 1024 * 1024) {
+      setErrorMsg('Image file size exceeds the 2MB limit. Please choose a smaller photo.');
+      return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg('Please upload a valid image file (PNG, JPG, WEBP).');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64String = reader.result as string;
+      localStorage.setItem(`avatar_${user.id}`, base64String);
+      setAvatarUrl(base64String);
+      window.dispatchEvent(new Event('avatar-updated'));
+      setSuccessMsg('Profile picture updated successfully!');
+      setErrorMsg(null);
+    };
+    reader.readAsDataURL(file);
+    // Reset input so re-uploading same file triggers change
+    if (e.target) e.target.value = '';
+  };
+
+  // Preset Avatar Selection Handler
+  const handleSelectPreset = (url: string) => {
+    if (!user) return;
+    localStorage.setItem(`avatar_${user.id}`, url);
+    setAvatarUrl(url);
+    window.dispatchEvent(new Event('avatar-updated'));
+    setIsPresetModalOpen(false);
+    setSuccessMsg('Profile avatar updated successfully!');
+    setErrorMsg(null);
+  };
+
+  // Remove Profile Picture Handler
+  const handleRemoveAvatar = () => {
+    if (!user) return;
+    localStorage.removeItem(`avatar_${user.id}`);
+    setAvatarUrl(null);
+    window.dispatchEvent(new Event('avatar-updated'));
+    setSuccessMsg('Profile picture removed. Initials will be displayed.');
+    setErrorMsg(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,12 +135,12 @@ export const Profile: React.FC = () => {
       : user.email[0].toUpperCase();
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="space-y-6 w-full">
       {/* Page Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Account & Employee Profile</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Account & Employee Profile</h1>
+          <p className="text-sm text-slate-500 mt-1">
             Review your organizational hierarchy, corporate role, and personal emergency contacts.
           </p>
         </div>
@@ -85,14 +148,14 @@ export const Profile: React.FC = () => {
 
       {/* Action Alerts */}
       {successMsg && (
-        <div className="p-3.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs flex items-center justify-between animate-in fade-in duration-200">
-          <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span className="font-medium text-emerald-950">{successMsg}</span>
+        <div className="p-4 bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-2xl text-sm flex items-center justify-between shadow-2xs animate-in fade-in duration-200">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            <span className="font-medium">{successMsg}</span>
           </div>
           <button
             onClick={() => setSuccessMsg(null)}
-            className="text-emerald-700 hover:text-emerald-900 font-bold ml-4"
+            className="text-emerald-700 hover:text-emerald-900 font-bold ml-4 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -100,14 +163,14 @@ export const Profile: React.FC = () => {
       )}
 
       {errorMsg && (
-        <div className="p-3.5 bg-rose-50 text-rose-800 border border-rose-200 rounded-xl text-xs flex items-center justify-between animate-in fade-in duration-200">
-          <div className="flex items-center gap-2.5">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+        <div className="p-4 bg-rose-50 text-rose-900 border border-rose-200 rounded-2xl text-sm flex items-center justify-between shadow-2xs animate-in fade-in duration-200">
+          <div className="flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
             <span className="font-medium">{errorMsg}</span>
           </div>
           <button
             onClick={() => setErrorMsg(null)}
-            className="text-rose-700 hover:text-rose-900 font-bold ml-4"
+            className="text-rose-700 hover:text-rose-900 font-bold ml-4 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -115,91 +178,228 @@ export const Profile: React.FC = () => {
       )}
 
       {/* Hero Overview Card */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs flex flex-col sm:flex-row items-center sm:items-start gap-6">
-        <div className="w-16 h-16 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xl tracking-tight shadow-xs shrink-0">
-          {initials}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-2xs flex flex-col sm:flex-row items-center sm:items-start gap-6">
+        {/* Profile Avatar with Photo Management */}
+        <div className="relative group shrink-0">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-linear-to-br from-indigo-600 to-indigo-700 text-white flex items-center justify-center font-black text-2xl tracking-tight shadow-md border-2 border-indigo-100">
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={user.full_name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span>{initials}</span>
+            )}
+          </div>
+          {/* Quick Hover Overlay */}
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            title="Upload new photo"
+            className="absolute inset-0 bg-slate-900/50 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-xs font-bold gap-1 cursor-pointer backdrop-blur-2xs"
+          >
+            <Camera className="w-5 h-5" />
+            <span>Change</span>
+          </button>
         </div>
 
-        <div className="flex-1 text-center sm:text-left space-y-2">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-            <h2 className="text-lg font-bold text-slate-900">{user.full_name}</h2>
-            <span
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                user.role === 'ADMIN'
-                  ? 'bg-purple-50 text-purple-700 border-purple-200'
-                  : user.role === 'MANAGER'
-                  ? 'bg-blue-50 text-blue-700 border-blue-200'
-                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-              }`}
-            >
-              {user.role}
-            </span>
+        {/* User Info & Image Action Buttons */}
+        <div className="flex-1 min-w-0 text-center sm:text-left space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              {/* Name (Role and Active Member badges removed as requested) */}
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                {user.full_name}
+              </h2>
+            </div>
 
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Active Member
-            </span>
+            {/* Avatar Action Controls */}
+            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2">
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileUpload}
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="hidden"
+              />
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-98 text-slate-700 text-xs font-bold shadow-2xs transition cursor-pointer"
+              >
+                <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                <span>{avatarUrl ? 'Update Photo' : 'Add Photo'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsPresetModalOpen(true)}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-98 text-slate-700 text-xs font-bold shadow-2xs transition cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                <span>Choose Avatar</span>
+              </button>
+
+              {avatarUrl && (
+                <button
+                  type="button"
+                  onClick={handleRemoveAvatar}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/60 hover:bg-rose-100/80 active:scale-98 text-rose-700 text-xs font-bold shadow-2xs transition cursor-pointer"
+                  title="Remove custom photo and restore initials"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                  <span>Remove Photo</span>
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs text-slate-500 pt-1">
-            <span className="flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-slate-400" />
-              {user.email}
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 sm:gap-6 text-sm text-slate-600 pt-2 border-t border-slate-100">
+            <span className="flex items-center gap-2">
+              <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+              <span className="font-semibold text-slate-800">{user.email}</span>
             </span>
-            <span className="flex items-center gap-1.5">
-              <Building className="w-3.5 h-3.5 text-slate-400" />
-              {user.profile?.department_name || 'General Department'}
+            <span className="flex items-center gap-2">
+              <Building className="w-4 h-4 text-slate-400 shrink-0" />
+              <span className="font-semibold text-slate-800">
+                {user.profile?.department_name || 'General Department'}
+              </span>
             </span>
-            <span className="font-mono text-xs text-slate-700 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200">
+            <span className="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
               ID: {user.profile?.employee_code || `EMP-${user.id.toString().padStart(4, '0')}`}
             </span>
           </div>
         </div>
       </div>
 
+      {/* Preset Avatars Selection Modal */}
+      {isPresetModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Choose Profile Avatar</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Select an avatar from your library or upload a custom image.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPresetModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"
+                title="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto py-4 pr-1">
+              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-7 gap-3 sm:gap-3.5">
+                {PRESET_AVATARS.map((av, idx) => {
+                  const isSelected = avatarUrl === av;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => handleSelectPreset(av)}
+                      className={`relative rounded-xl overflow-hidden cursor-pointer border-2 transition-all duration-150 aspect-square group shadow-2xs focus:outline-hidden ${
+                        isSelected
+                          ? 'border-indigo-600 ring-2 ring-indigo-500/30 scale-98'
+                          : 'border-slate-200 hover:border-indigo-400 hover:shadow-md hover:scale-102'
+                      }`}
+                    >
+                      <img
+                        src={av}
+                        alt={`Avatar option ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                      {isSelected && (
+                        <div className="absolute inset-0 bg-indigo-600/30 backdrop-blur-[1px] flex items-center justify-center">
+                          <div className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-md">
+                            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                          </div>
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="text-xs sm:text-sm font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-indigo-50 transition cursor-pointer"
+              >
+                <Camera className="w-4 h-4" />
+                <span>Upload custom photo</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsPresetModalOpen(false)}
+                className="px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Two Column Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: Organizational Structure Card */}
-        <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-5 h-fit">
-          <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
-            <ShieldCheck className="w-4 h-4 text-indigo-600" />
-            <h3 className="text-sm font-bold text-slate-900">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column: Employment Details Card (4 cols) */}
+        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-2xs space-y-6 h-fit">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5">
+            <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
+            <h3 className="text-base font-bold text-slate-900">
               Employment Details
             </h3>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-5">
             <div>
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
                 Department
               </span>
-              <p className="mt-1 text-xs text-slate-800 font-semibold flex items-center gap-2">
-                <Building className="w-3.5 h-3.5 text-slate-400" />
+              <p className="mt-1.5 text-sm sm:text-base text-slate-900 font-semibold flex items-center gap-2.5">
+                <Building className="w-4 h-4 text-slate-400 shrink-0" />
                 {user.profile?.department_name || 'Unassigned'}
               </p>
             </div>
 
             <div>
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
                 Job Designation
               </span>
-              <p className="mt-1 text-xs text-slate-800 font-semibold flex items-center gap-2">
-                <Briefcase className="w-3.5 h-3.5 text-slate-400" />
+              <p className="mt-1.5 text-sm sm:text-base text-slate-900 font-semibold flex items-center gap-2.5">
+                <Briefcase className="w-4 h-4 text-slate-400 shrink-0" />
                 {user.profile?.designation || 'Staff Associate'}
               </p>
             </div>
 
             <div>
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
                 Reporting Manager
               </span>
-              <div className="mt-1 text-xs text-slate-800 font-semibold">
-                <p className="flex items-center gap-2">
-                  <UserCheck className="w-3.5 h-3.5 text-slate-400" />
+              <div className="mt-1.5 text-sm sm:text-base text-slate-900 font-semibold">
+                <p className="flex items-center gap-2.5">
+                  <UserCheck className="w-4 h-4 text-slate-400 shrink-0" />
                   {user.profile?.manager_name || 'Direct Executive Report'}
                 </p>
                 {user.profile?.manager_email && (
-                  <p className="text-[11px] text-slate-500 font-normal pl-5.5 mt-0.5">
+                  <p className="text-xs text-slate-500 font-normal pl-6.5 mt-0.5">
                     {user.profile.manager_email}
                   </p>
                 )}
@@ -207,11 +407,11 @@ export const Profile: React.FC = () => {
             </div>
 
             <div>
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
                 Official Joining Date
               </span>
-              <p className="mt-1 text-xs text-slate-800 font-semibold flex items-center gap-2">
-                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+              <p className="mt-1.5 text-sm sm:text-base text-slate-900 font-semibold flex items-center gap-2.5">
+                <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
                 {user.profile?.joining_date
                   ? new Date(user.profile.joining_date).toLocaleDateString(undefined, {
                       year: 'numeric',
@@ -223,29 +423,30 @@ export const Profile: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-200 bg-slate-50 p-3.5 rounded-lg border border-slate-200/80 flex items-start gap-2.5">
+          <div className="pt-4 border-t border-slate-100 bg-slate-50/80 p-4 rounded-xl border border-slate-200/70 flex items-start gap-3">
             <BadgeInfo className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
-            <p className="text-[11px] text-slate-600 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               Organizational hierarchy, reporting lines, and employee IDs are managed centrally by HR Administration.
             </p>
           </div>
         </div>
 
-        {/* Right: Personal & Contact Form Card */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-5">
-          <div className="border-b border-slate-200 pb-3">
-            <h3 className="text-sm font-bold text-slate-900">
+        {/* Right Column: Personal & Emergency Contact Form Card (8 cols) */}
+        <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-2xs space-y-7">
+          <div className="border-b border-slate-100 pb-3.5">
+            <h3 className="text-base sm:text-lg font-bold text-slate-900">
               Personal & Emergency Contact Information
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-sm text-slate-500 mt-1">
               Update your direct phone contact and urgent notification channels.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {/* First & Last Name */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1.5">
+                <label className="block text-xs sm:text-sm font-bold text-slate-700 uppercase tracking-wider mb-2">
                   First Name
                 </label>
                 <input
@@ -253,12 +454,12 @@ export const Profile: React.FC = () => {
                   required
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white text-slate-900"
+                  className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-600 bg-white text-slate-900 shadow-2xs transition"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1.5">
+                <label className="block text-xs sm:text-sm font-bold text-slate-700 uppercase tracking-wider mb-2">
                   Last Name
                 </label>
                 <input
@@ -266,73 +467,76 @@ export const Profile: React.FC = () => {
                   required
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white text-slate-900"
+                  className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-600 bg-white text-slate-900 shadow-2xs transition"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Direct Phone & Emergency Contact */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1.5">
+                <label className="block text-xs sm:text-sm font-bold text-slate-700 uppercase tracking-wider mb-2">
                   Direct Phone Number
                 </label>
                 <div className="relative">
-                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                  <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 sm:top-4" />
                   <input
                     type="tel"
                     placeholder="+1 (555) 000-0000"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
-                    className="w-full pl-9 pr-3.5 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white text-slate-900"
+                    className="w-full pl-11 pr-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-600 bg-white text-slate-900 shadow-2xs transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1.5">
+                <label className="block text-xs sm:text-sm font-bold text-slate-700 uppercase tracking-wider mb-2">
                   Emergency Contact
                 </label>
                 <div className="relative">
-                  <HeartHandshake className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                  <HeartHandshake className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 sm:top-4" />
                   <input
                     type="text"
                     placeholder="Name & Relationship (e.g. Spouse / +1...)"
                     value={emergencyContact}
                     onChange={(e) => setEmergencyContact(e.target.value)}
-                    className="w-full pl-9 pr-3.5 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white text-slate-900"
+                    className="w-full pl-11 pr-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-600 bg-white text-slate-900 shadow-2xs transition"
                   />
                 </div>
               </div>
             </div>
 
+            {/* Residential Address */}
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1.5">
+              <label className="block text-xs sm:text-sm font-bold text-slate-700 uppercase tracking-wider mb-2">
                 Residential Address
               </label>
               <div className="relative">
-                <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
                 <textarea
                   rows={3}
                   placeholder="Street address, Suite / Apt, City, State, Postal Code"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full pl-9 pr-3.5 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white text-slate-900 resize-none"
+                  className="w-full pl-11 pr-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-600 bg-white text-slate-900 shadow-2xs resize-none transition"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end pt-3 border-t border-slate-200">
+            {/* Save Button */}
+            <div className="flex justify-end pt-3 border-t border-slate-100">
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-sm font-bold shadow-xs transition disabled:opacity-50 cursor-pointer"
               >
                 {saving ? (
-                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <>
-                    <Save className="w-3.5 h-3.5" />
-                    Save Contact Info
+                    <Save className="w-4 h-4" />
+                    <span>Save Contact Info</span>
                   </>
                 )}
               </button>
@@ -340,14 +544,16 @@ export const Profile: React.FC = () => {
           </form>
 
           {/* Change Password Card */}
-          <div className="pt-6 border-t border-slate-200">
-            <div className="flex items-center gap-2 mb-2">
-              <ShieldCheck className="w-4 h-4 text-indigo-600" />
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+          <div className="pt-6 border-t border-slate-100 space-y-4">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <h4 className="text-sm sm:text-base font-bold text-slate-900 uppercase tracking-wider">
                 Account Security & Password
               </h4>
             </div>
-            <p className="text-xs text-slate-500 mb-4">
+            <p className="text-xs sm:text-sm text-slate-500">
               Regularly update your login credentials to protect your employee account and time-off records.
             </p>
 
@@ -403,59 +609,61 @@ const ProfilePasswordSection: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3.5 bg-slate-50/70 p-4 rounded-xl border border-slate-100">
+    <form onSubmit={handleSubmit} className="space-y-4 bg-slate-50/80 p-5 rounded-2xl border border-slate-200/80">
       {success && (
-        <div className="p-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs">
-          {success}
+        <div className="p-3.5 bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{success}</span>
         </div>
       )}
       {error && (
-        <div className="p-3 bg-rose-50 text-rose-800 border border-rose-200 rounded-lg text-xs">
-          {error}
+        <div className="p-3.5 bg-rose-50 text-rose-900 border border-rose-200 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
-          <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Current Password</label>
+          <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Current Password</label>
           <input
             type="password"
             required
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             placeholder="Current password"
-            className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white"
+            className="w-full px-4 py-2.5 sm:py-3 text-sm border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-600 bg-white text-slate-900 shadow-2xs transition"
           />
         </div>
         <div>
-          <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">New Password</label>
+          <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">New Password</label>
           <input
             type="password"
             required
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="Min 8 characters"
-            className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white"
+            className="w-full px-4 py-2.5 sm:py-3 text-sm border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-600 bg-white text-slate-900 shadow-2xs transition"
           />
         </div>
         <div>
-          <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Confirm New Password</label>
+          <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Confirm New Password</label>
           <input
             type="password"
             required
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="Re-type new password"
-            className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white"
+            className="w-full px-4 py-2.5 sm:py-3 text-sm border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-600 bg-white text-slate-900 shadow-2xs transition"
           />
         </div>
       </div>
 
-      <div className="flex justify-end pt-1">
+      <div className="flex justify-end pt-2">
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-2xs transition disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-xs transition active:scale-98 disabled:opacity-50 cursor-pointer"
         >
           {loading ? 'Updating...' : 'Update Password'}
         </button>
@@ -463,4 +671,3 @@ const ProfilePasswordSection: React.FC = () => {
     </form>
   );
 };
-

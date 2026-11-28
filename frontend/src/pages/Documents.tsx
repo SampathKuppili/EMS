@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiClient } from '../api/client';
 import type { EmployeeDocument, DocumentCategory, User } from '../api/types';
+import { Pagination } from '../components/common/Pagination';
 import {
   FileText,
   Upload,
@@ -11,6 +12,8 @@ import {
   Calendar,
   X,
   AlertCircle,
+  Send,
+  Check,
 } from 'lucide-react';
 
 const CATEGORIES: { value: DocumentCategory; label: string }[] = [
@@ -33,6 +36,10 @@ export const Documents: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+
   // Upload modal state
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [uploadEmployeeId, setUploadEmployeeId] = useState<string>('');
@@ -43,6 +50,17 @@ export const Documents: React.FC = () => {
   const [docFile, setDocFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+
+  // Request Document modal state for HR/Admin
+  const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
+  const [reqEmpId, setReqEmpId] = useState<string>('');
+  const [reqTitle, setReqTitle] = useState('Identity & Address Proof');
+  const [reqCategory, setReqCategory] = useState<DocumentCategory>('ID_PROOF');
+  const [reqNotes, setReqNotes] = useState('Please upload an updated copy for internal compliance verification.');
+  const [reqDueDate, setReqDueDate] = useState('');
+  const [reqSending, setReqSending] = useState(false);
+  const [reqSuccess, setReqSuccess] = useState('');
+  const [reqError, setReqError] = useState('');
 
   const fetchDocuments = async () => {
     setLoading(true);
@@ -121,6 +139,36 @@ export const Documents: React.FC = () => {
     }
   };
 
+  const handleSendDocumentRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reqEmpId) {
+      setReqError('Please select a target employee.');
+      return;
+    }
+    setReqSending(true);
+    setReqError('');
+    setReqSuccess('');
+
+    try {
+      const res = await apiClient.post('/documents/documents/request-update/', {
+        employee_id: reqEmpId,
+        title: reqTitle,
+        category: reqCategory,
+        notes: reqNotes,
+        due_date: reqDueDate,
+      });
+      setReqSuccess(res.data?.detail || 'Document request successfully sent!');
+      setTimeout(() => {
+        setIsRequestModalOpen(false);
+        setReqSuccess('');
+      }, 1500);
+    } catch (err: any) {
+      setReqError(err.response?.data?.detail || 'Failed to dispatch document request.');
+    } finally {
+      setReqSending(false);
+    }
+  };
+
   const visibleDocs = documents.filter((doc) => {
     if (selectedCategory !== 'ALL' && doc.category !== selectedCategory) {
       return false;
@@ -134,6 +182,15 @@ export const Documents: React.FC = () => {
     }
     return true;
   });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedCategory, pageSize]);
+
+  const paginatedDocs = visibleDocs.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
 
   const formatFileSize = (bytes?: number) => {
     if (!bytes) return 'N/A';
@@ -156,16 +213,32 @@ export const Documents: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => {
-            setUploadError('');
-            setIsUploadModalOpen(true);
-          }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-xl shadow-sm shadow-indigo-600/20 transition-all focus:ring-2 focus:ring-indigo-500"
-        >
-          <Upload className="w-4 h-4" />
-          Upload Document
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {isHR && (
+            <button
+              onClick={() => {
+                setReqError('');
+                setReqSuccess('');
+                setIsRequestModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold text-sm rounded-xl shadow-2xs transition active:scale-98 cursor-pointer"
+            >
+              <Send className="w-4 h-4 text-amber-700" />
+              <span>Request Document from Staff</span>
+            </button>
+          )}
+
+          <button
+            onClick={() => {
+              setUploadError('');
+              setIsUploadModalOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-xl shadow-sm shadow-indigo-600/20 transition-all focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+          >
+            <Upload className="w-4 h-4" />
+            <span>Upload Document</span>
+          </button>
+        </div>
       </div>
 
       {/* Metrics */}
@@ -256,7 +329,8 @@ export const Documents: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50/80 text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
                 <tr>
@@ -270,7 +344,7 @@ export const Documents: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-sans">
-                {visibleDocs.map((doc) => (
+                {paginatedDocs.map((doc) => (
                   <tr key={doc.id} className="hover:bg-slate-50/60 transition-colors">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-2.5">
@@ -342,8 +416,18 @@ export const Documents: React.FC = () => {
               </tbody>
             </table>
           </div>
-        )}
-      </div>
+
+          <Pagination
+            currentPage={currentPage}
+            totalItems={visibleDocs.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            pageSizeOptions={[10, 20, 50]}
+          />
+        </>
+      )}
+    </div>
 
       {/* ============================================================== */}
       {/* MODAL: UPLOAD NEW DOCUMENT */}
@@ -470,6 +554,135 @@ export const Documents: React.FC = () => {
                   className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-xs transition-all disabled:opacity-50"
                 >
                   {uploading ? 'Uploading...' : 'Save & Upload'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* ============================================================== */}
+      {/* MODAL: REQUEST DOCUMENT FROM STAFF (HR / ADMIN) */}
+      {/* ============================================================== */}
+      {isRequestModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Send className="w-5 h-5 text-amber-600" />
+                Request Document Update from Staff
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsRequestModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {reqSuccess && (
+              <div className="p-3.5 bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-xl text-xs font-semibold flex items-center gap-2">
+                <Check className="w-4 h-4 text-emerald-600" />
+                <span>{reqSuccess}</span>
+              </div>
+            )}
+
+            {reqError && (
+              <div className="p-3.5 bg-rose-50 text-rose-900 border border-rose-200 rounded-xl text-xs font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600" />
+                <span>{reqError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSendDocumentRequest} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Target Employee *</label>
+                <select
+                  required
+                  value={reqEmpId}
+                  onChange={(e) => setReqEmpId(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-hidden bg-white text-xs"
+                >
+                  <option value="">Select an employee to request from...</option>
+                  {employees.map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.full_name} ({emp.email})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Document Title *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Identity Proof, Signed NDA, Form 16"
+                  value={reqTitle}
+                  onChange={(e) => setReqTitle(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-hidden"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Category *</label>
+                  <select
+                    value={reqCategory}
+                    onChange={(e) => setReqCategory(e.target.value as DocumentCategory)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-hidden bg-white"
+                  >
+                    {CATEGORIES.map((cat) => (
+                      <option key={cat.value} value={cat.value}>
+                        {cat.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Due Date (Optional)</label>
+                  <input
+                    type="date"
+                    value={reqDueDate}
+                    onChange={(e) => setReqDueDate(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-hidden"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Instructions / Notes</label>
+                <textarea
+                  rows={2}
+                  placeholder="Specific instructions or context for the employee..."
+                  value={reqNotes}
+                  onChange={(e) => setReqNotes(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-hidden"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsRequestModalOpen(false)}
+                  className="px-4 py-2 border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium rounded-xl cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={reqSending}
+                  className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl shadow-xs transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                >
+                  {reqSending ? (
+                    'Dispatching...'
+                  ) : (
+                    <>
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Send Request</span>
+                    </>
+                  )}
                 </button>
               </div>
             </form>

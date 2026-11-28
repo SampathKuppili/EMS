@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiClient } from '../api/client';
 import type { LeaveRequest } from '../api/types';
 import { StatusBadge } from '../components/StatusBadge';
+import { Pagination } from '../components/common/Pagination';
 import {
   AlertCircle,
   CheckCheck,
@@ -12,6 +13,8 @@ export const ManagerInbox: React.FC = () => {
   const [requests, setRequests] = useState<LeaveRequest[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [filter, setFilter] = useState<'PENDING' | 'ALL'>('PENDING');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
 
   const [activeRequest, setActiveRequest] = useState<LeaveRequest | null>(null);
   const [comment, setComment] = useState<string>('');
@@ -37,6 +40,15 @@ export const ManagerInbox: React.FC = () => {
   useEffect(() => {
     fetchInbox();
   }, [filter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filter, pageSize]);
+
+  const paginatedRequests = requests.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
 
   const handleDecision = async (decision: 'approve' | 'reject') => {
     if (!activeRequest) return;
@@ -126,8 +138,9 @@ export const ManagerInbox: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {requests.map((req) => (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {paginatedRequests.map((req) => (
             <div
               key={req.id}
               className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs hover:border-slate-300 transition flex flex-col justify-between"
@@ -202,7 +215,16 @@ export const ManagerInbox: React.FC = () => {
             </div>
           ))}
         </div>
-      )}
+
+        <Pagination
+          currentPage={currentPage}
+          totalItems={requests.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
+      </>
+    )}
 
       {/* Review Modal */}
       {activeRequest && (

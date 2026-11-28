@@ -1,4 +1,5 @@
 from rest_framework import generics, viewsets, permissions, status
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
@@ -57,6 +58,18 @@ class UserManagementViewSet(viewsets.ModelViewSet):
         if self.action in ['create', 'update', 'partial_update']:
             return HRUserCreateUpdateSerializer
         return UserDetailSerializer
+
+    @action(detail=True, methods=['post'], url_path='toggle-active')
+    def toggle_active(self, request, pk=None):
+        user = self.get_object()
+        if user == request.user:
+            return Response(
+                {'detail': 'You cannot deactivate your own administrative account.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        user.is_active = not user.is_active
+        user.save(update_fields=['is_active'])
+        return Response(UserDetailSerializer(user).data, status=status.HTTP_200_OK)
 
 
 class ChangePasswordView(APIView):

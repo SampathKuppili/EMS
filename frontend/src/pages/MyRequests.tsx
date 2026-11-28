@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiClient } from '../api/client';
 import type { LeaveRequest } from '../api/types';
 import { StatusBadge } from '../components/StatusBadge';
+import { Pagination } from '../components/common/Pagination';
 import {
   Calendar,
   Clock,
@@ -19,6 +20,8 @@ export const MyRequests: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
 
   const [cancellingRequest, setCancellingRequest] = useState<LeaveRequest | null>(null);
   const [cancelReason, setCancelReason] = useState<string>('');
@@ -75,6 +78,15 @@ export const MyRequests: React.FC = () => {
       req.end_date.includes(term)
     );
   });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, searchTerm, pageSize]);
+
+  const paginatedRequests = filteredRequests.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
 
   return (
     <div className="space-y-6">
@@ -161,8 +173,9 @@ export const MyRequests: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {filteredRequests.map((req) => (
+        <>
+          <div className="space-y-3">
+            {paginatedRequests.map((req) => (
             <div
               key={req.id}
               className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs hover:border-slate-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
@@ -238,7 +251,16 @@ export const MyRequests: React.FC = () => {
               )}
             </div>
           ))}
-        </div>
+          </div>
+
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredRequests.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+          />
+        </>
       )}
 
       {/* Cancellation Modal */}

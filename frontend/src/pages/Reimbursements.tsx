@@ -6,6 +6,7 @@ import type {
   ReimbursementCategory,
   ReimbursementStatus,
 } from '../api/types';
+import { Pagination } from '../components/common/Pagination';
 import {
   Receipt,
   Plus,
@@ -45,6 +46,10 @@ export const Reimbursements: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'my_claims' | 'team_claims'>(
     isManager ? 'team_claims' : 'my_claims'
   );
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
 
   // Modal states
   const [isNewModalOpen, setIsNewModalOpen] = useState<boolean>(false);
@@ -174,6 +179,15 @@ export const Reimbursements: React.FC = () => {
     }
     return true;
   });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedStatus, activeTab, pageSize]);
+
+  const paginatedClaims = visibleClaims.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
 
   // Calculate Stat metrics
   const totalAmount = claims.reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
@@ -332,7 +346,8 @@ export const Reimbursements: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50/80 text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
                 <tr>
@@ -347,7 +362,7 @@ export const Reimbursements: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-sans">
-                {visibleClaims.map((claim) => (
+                {paginatedClaims.map((claim) => (
                   <tr key={claim.id} className="hover:bg-slate-50/60 transition-colors">
                     <td className="px-5 py-3.5">
                       <p className="font-semibold text-slate-800 text-sm">{claim.title}</p>
@@ -442,8 +457,18 @@ export const Reimbursements: React.FC = () => {
               </tbody>
             </table>
           </div>
-        )}
-      </div>
+
+          <Pagination
+            currentPage={currentPage}
+            totalItems={visibleClaims.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            pageSizeOptions={[10, 20, 50]}
+          />
+        </>
+      )}
+    </div>
 
       {/* ============================================================== */}
       {/* MODAL: SUBMIT NEW REIMBURSEMENT CLAIM */}

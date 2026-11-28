@@ -1,4 +1,6 @@
-﻿from rest_framework import viewsets, permissions
+from rest_framework import viewsets, permissions, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
 from accounts.permissions import IsAdminOrHR
 from .models import Department, EmployeeProfile, Holiday
 from .serializers import (
@@ -11,25 +13,39 @@ from .serializers import (
 class DepartmentViewSet(viewsets.ModelViewSet):
     queryset = Department.objects.prefetch_related('employees').all()
     serializer_class = DepartmentSerializer
-    filterset_fields = ['name']
+    filterset_fields = ['name', 'is_active']
     search_fields = ['name', 'description']
 
     def get_permissions(self):
         if self.action in ['list', 'retrieve']:
             return [permissions.IsAuthenticated()]
         return [IsAdminOrHR()]
+
+    @action(detail=True, methods=['post'], permission_classes=[IsAdminOrHR], url_path='toggle-active')
+    def toggle_active(self, request, pk=None):
+        dept = self.get_object()
+        dept.is_active = not dept.is_active
+        dept.save(update_fields=['is_active'])
+        return Response(DepartmentSerializer(dept).data, status=status.HTTP_200_OK)
 
 
 class HolidayViewSet(viewsets.ModelViewSet):
     queryset = Holiday.objects.all().order_by('date')
     serializer_class = HolidaySerializer
-    filterset_fields = ['date']
+    filterset_fields = ['date', 'is_active']
     search_fields = ['name', 'description']
 
     def get_permissions(self):
         if self.action in ['list', 'retrieve']:
             return [permissions.IsAuthenticated()]
         return [IsAdminOrHR()]
+
+    @action(detail=True, methods=['post'], permission_classes=[IsAdminOrHR], url_path='toggle-active')
+    def toggle_active(self, request, pk=None):
+        hol = self.get_object()
+        hol.is_active = not hol.is_active
+        hol.save(update_fields=['is_active'])
+        return Response(HolidaySerializer(hol).data, status=status.HTTP_200_OK)
 
 
 class EmployeeProfileViewSet(viewsets.ModelViewSet):

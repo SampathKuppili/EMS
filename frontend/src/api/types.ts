@@ -20,6 +20,7 @@ export interface Department {
   id: number;
   name: string;
   description: string;
+  is_active?: boolean;
   employee_count?: number;
 }
 
@@ -128,6 +129,7 @@ export interface Holiday {
   date: string;
   name: string;
   description: string;
+  is_active?: boolean;
 }
 
 export interface ReportSummary {
