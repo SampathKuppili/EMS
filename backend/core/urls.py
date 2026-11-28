@@ -18,6 +18,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from core.views import TaskStatusView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -32,6 +33,9 @@ urlpatterns = [
     path('api/v1/documents/', include('documents.urls')),
     path('api/v1/reimbursements/', include('reimbursements.urls')),
     path('api/v1/payroll/', include('payroll.urls')),
+
+    # Background task status polling
+    path('api/v1/tasks/<str:task_id>/status/', TaskStatusView.as_view(), name='task-status'),
 ]
 
 if settings.DEBUG:

@@ -120,26 +120,33 @@ class HRDashboardAnalyticsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        from django.db.models.functions import ExtractMonth, ExtractYear
+
         today = timezone.localdate()
         current_year = today.year
 
-        # 1. Department employee distribution (for Pie/Donut Chart)
-        departments = Department.objects.prefetch_related('employees').all()
+        # 1. Department employee distribution — single annotated query
+        departments = Department.objects.annotate(
+            active_count=Count(
+                'employees',
+                filter=Q(employees__user__is_active=True),
+            )
+        ).all()
         total_active_users = User.objects.filter(is_active=True).count()
 
         COLOR_MAP = {
-            'Engineering': '#4F46E5',         # Indigo
-            'Product & Design': '#8B5CF6',    # Violet
-            'DevOps & Cloud': '#0284C7',      # Sky Blue
-            'Human Resources': '#10B981',     # Emerald
-            'Quality Assurance': '#06B6D4',   # Cyan
-            'Product Management': '#F59E0B',  # Amber
+            'Engineering': '#4F46E5',
+            'Product & Design': '#8B5CF6',
+            'DevOps & Cloud': '#0284C7',
+            'Human Resources': '#10B981',
+            'Quality Assurance': '#06B6D4',
+            'Product Management': '#F59E0B',
         }
         FALLBACK_PALETTE = ['#4F46E5', '#8B5CF6', '#0284C7', '#10B981', '#06B6D4', '#F59E0B', '#EC4899', '#64748B']
 
         dept_distribution = []
         for idx, dept in enumerate(departments):
-            emp_count = dept.employees.filter(user__is_active=True).count()
+            emp_count = dept.active_count
             pct = round((emp_count / total_active_users * 100), 1) if total_active_users > 0 else 0
             color = COLOR_MAP.get(dept.name, FALLBACK_PALETTE[idx % len(FALLBACK_PALETTE)])
             dept_distribution.append({
@@ -151,8 +158,9 @@ class HRDashboardAnalyticsView(APIView):
                 'description': dept.description,
             })
 
-        # Check for unassigned employees
-        unassigned_count = User.objects.filter(is_active=True, profile__department__isnull=True).count()
+        # Unassigned employees
+        assigned_count = sum(d['count'] for d in dept_distribution)
+        unassigned_count = total_active_users - assigned_count
         if unassigned_count > 0:
             pct = round((unassigned_count / total_active_users * 100), 1) if total_active_users > 0 else 0
             dept_distribution.append({
@@ -164,8 +172,7 @@ class HRDashboardAnalyticsView(APIView):
                 'description': 'Staff pending department allocation',
             })
 
-        # 2. 12-Month Attendance Tracking (for Line Graph)
-        attendance_trends = []
+        # 2. 12-Month Attendance Tracking — single aggregated query
         months_to_query = []
         for offset in range(11, -1, -1):
             y = today.year
@@ -175,24 +182,46 @@ class HRDashboardAnalyticsView(APIView):
                 y -= 1
             months_to_query.append((y, m))
 
+        # Determine earliest month boundary
+        first_y, first_m = months_to_query[0]
+        period_start = date(first_y, first_m, 1)
+
+        # Single aggregated query for all 12 months
+        monthly_stats = (
+            AttendanceRecord.objects
+            .filter(date__gte=period_start, date__lte=today)
+            .annotate(
+                rec_year=ExtractYear('date'),
+                rec_month=ExtractMonth('date'),
+            )
+            .values('rec_year', 'rec_month')
+            .annotate(
+                total=Count('id'),
+                present=Count('id', filter=Q(
+                    status__in=[AttendanceRecord.Status.PRESENT, AttendanceRecord.Status.HALF_DAY]
+                )),
+                on_leave=Count('id', filter=Q(
+                    status__in=[AttendanceRecord.Status.ON_LEAVE, AttendanceRecord.Status.UNPAID_LEAVE]
+                )),
+                absent=Count('id', filter=Q(status=AttendanceRecord.Status.ABSENT)),
+                sum_hrs=Sum('work_duration_hours'),
+            )
+            .order_by('rec_year', 'rec_month')
+        )
+
+        stats_map = {(r['rec_year'], r['rec_month']): r for r in monthly_stats}
+
+        attendance_trends = []
         for y, m in months_to_query:
-            _, last_day = calendar.monthrange(y, m)
-            start_dt = date(y, m, 1)
-            end_dt = min(date(y, m, last_day), today) if (y == today.year and m == today.month) else date(y, m, last_day)
+            stats = stats_map.get((y, m), {})
+            total_recs = stats.get('total', 0)
+            present_recs = stats.get('present', 0)
+            on_leave_recs = stats.get('on_leave', 0)
+            absent_recs = stats.get('absent', 0)
+            hours_agg = stats.get('sum_hrs') or 0
 
-            m_records = AttendanceRecord.objects.filter(date__gte=start_dt, date__lte=end_dt)
-            total_recs = m_records.count()
-            present_recs = m_records.filter(status__in=[AttendanceRecord.Status.PRESENT, AttendanceRecord.Status.HALF_DAY]).count()
-            on_leave_recs = m_records.filter(status__in=[AttendanceRecord.Status.ON_LEAVE, AttendanceRecord.Status.UNPAID_LEAVE]).count()
-            absent_recs = m_records.filter(status=AttendanceRecord.Status.ABSENT).count()
-
-            hours_agg = m_records.aggregate(sum_hrs=Sum('work_duration_hours'))['sum_hrs'] or 0
             avg_hrs = round(float(hours_agg) / present_recs, 1) if present_recs > 0 else 8.2
-
-            if total_recs > 0:
-                rate = round((present_recs / total_recs) * 100, 1)
-            else:
-                rate = 95.0
+            rate = round((present_recs / total_recs) * 100, 1) if total_recs > 0 else 95.0
 
             m_name = calendar.month_abbr[m]
             full_name = f"{calendar.month_name[m]} {y}"
@@ -210,11 +239,25 @@ class HRDashboardAnalyticsView(APIView):
                 'avg_work_hours': avg_hrs,
             })
 
-        # 3. Today's Operational Status
-        today_records = AttendanceRecord.objects.filter(date=today)
-        today_present_count = today_records.filter(status__in=[AttendanceRecord.Status.PRESENT, AttendanceRecord.Status.HALF_DAY]).count()
-        today_on_leave_count = today_records.filter(status__in=[AttendanceRecord.Status.ON_LEAVE, AttendanceRecord.Status.UNPAID_LEAVE]).count()
-        today_active_checkins = today_records.filter(check_in__isnull=False, check_out__isnull=True).count()
+        # 3. Today's Operational Status — single aggregated query
+        today_agg = (
+            AttendanceRecord.objects
+            .filter(date=today)
+            .aggregate(
+                present=Count('id', filter=Q(
+                    status__in=[AttendanceRecord.Status.PRESENT, AttendanceRecord.Status.HALF_DAY]
+                )),
+                on_leave=Count('id', filter=Q(
+                    status__in=[AttendanceRecord.Status.ON_LEAVE, AttendanceRecord.Status.UNPAID_LEAVE]
+                )),
+                active_checkins=Count('id', filter=Q(
+                    check_in__isnull=False, check_out__isnull=True
+                )),
+            )
+        )
+        today_present_count = today_agg['present']
+        today_on_leave_count = today_agg['on_leave']
+        today_active_checkins = today_agg['active_checkins']
 
         active_leaves_today = LeaveRequest.objects.filter(
             status=LeaveRequest.Status.APPROVED,
@@ -223,7 +266,7 @@ class HRDashboardAnalyticsView(APIView):
         ).count()
         today_on_leave_count = max(today_on_leave_count, active_leaves_today)
 
-        # 4. Performance & Productivity Metrics
+        # 4. Performance & Productivity Metrics (static/configurable)
         avg_rate_year = round(sum(item['attendance_rate'] for item in attendance_trends) / len(attendance_trends), 1) if attendance_trends else 95.5
 
         performance_data = {
@@ -282,10 +325,14 @@ class HRDashboardAnalyticsView(APIView):
             ],
         }
 
-        # 5. Core System KPIs
+        # 5. Core System KPIs — single aggregated query for leave stats
         pending_approvals = LeaveRequest.objects.filter(status=LeaveRequest.Status.PENDING).count()
-        total_leave_allocated = LeaveBalance.objects.filter(year=current_year).aggregate(s=Sum('allocated_days'))['s'] or 0
-        total_leave_used = LeaveBalance.objects.filter(year=current_year).aggregate(s=Sum('used_days'))['s'] or 0
+        leave_agg = LeaveBalance.objects.filter(year=current_year).aggregate(
+            total_alloc=Sum('allocated_days'),
+            total_used=Sum('used_days'),
+        )
+        total_leave_allocated = leave_agg['total_alloc'] or 0
+        total_leave_used = leave_agg['total_used'] or 0
         leave_utilization_pct = round((float(total_leave_used) / float(total_leave_allocated) * 100), 1) if float(total_leave_allocated) > 0 else 18.5
 
         return Response({

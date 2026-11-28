@@ -1,3 +1,4 @@
+from django.db.models import Count, Q
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -11,7 +12,9 @@ from .serializers import (
 
 
 class DepartmentViewSet(viewsets.ModelViewSet):
-    queryset = Department.objects.prefetch_related('employees').all()
+    queryset = Department.objects.annotate(
+        employee_count=Count('employees', filter=Q(employees__user__is_active=True))
+    ).all()
     serializer_class = DepartmentSerializer
     filterset_fields = ['name', 'is_active']
     search_fields = ['name', 'description']

@@ -9,7 +9,10 @@ import type {
   PayslipTemplate,
   PayslipTheme,
   User,
+  BatchPayrollResult,
+  TaskDispatchResponse,
 } from '../api/types';
+import { useTaskPolling } from '../hooks/useTaskPolling';
 import { PayslipModal } from '../components/payroll/PayslipModal';
 import { Pagination } from '../components/common/Pagination';
 import {
@@ -143,27 +146,58 @@ export const Payroll: React.FC = () => {
   const paginatedTaxes = taxes.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const paginatedTemplates = templates.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+  // Batch payroll task polling
+  const {
+    status: batchTaskStatus,
+    meta: batchTaskMeta,
+    isPolling: isBatchPolling,
+    startPolling: startBatchPolling,
+  } = useTaskPolling<BatchPayrollResult>({
+    onSuccess: (res) => {
+      const typed = res as BatchPayrollResult | undefined;
+      setBatchMessage(typed?.message || 'Batch processed successfully!');
+      setBatchProcessing(false);
+      fetchData();
+      setTimeout(() => {
+        setIsBatchModalOpen(false);
+        setBatchMessage('');
+      }, 1500);
+    },
+    onError: (errMsg) => {
+      setBatchMessage(errMsg || 'Failed to batch-generate payslips.');
+      setBatchProcessing(false);
+    },
+  });
+
   // Batch payroll generation
   const handleGenerateBatch = async (e: React.FormEvent) => {
     e.preventDefault();
     setBatchProcessing(true);
     setBatchMessage('');
     try {
-      const res = await apiClient.post('/payroll/payslips/generate_batch/', {
-        month: batchMonth,
-        year: batchYear,
-        payment_date: batchDate,
-        template_id: batchTemplateId || undefined,
-      });
-      setBatchMessage(res.data.message || 'Batch processed successfully!');
-      fetchData();
-      setTimeout(() => {
-        setIsBatchModalOpen(false);
-        setBatchMessage('');
-      }, 1500);
+      const res = await apiClient.post<TaskDispatchResponse | BatchPayrollResult>(
+        '/payroll/payslips/generate_batch/',
+        {
+          month: batchMonth,
+          year: batchYear,
+          payment_date: batchDate,
+          template_id: batchTemplateId || undefined,
+        }
+      );
+      if ('task_id' in res.data && res.data.task_id) {
+        setBatchMessage(res.data.message || 'Payroll task queued...');
+        startBatchPolling(res.data.task_id);
+      } else {
+        setBatchMessage(res.data.message || 'Batch processed successfully!');
+        setBatchProcessing(false);
+        fetchData();
+        setTimeout(() => {
+          setIsBatchModalOpen(false);
+          setBatchMessage('');
+        }, 1500);
+      }
     } catch (err: any) {
       setBatchMessage(err.response?.data?.detail || 'Failed to batch-generate payslips.');
-    } finally {
       setBatchProcessing(false);
     }
   };
@@ -802,9 +836,19 @@ export const Payroll: React.FC = () => {
             </div>
 
             {batchMessage && (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs rounded-xl flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>{batchMessage}</span>
+              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs rounded-xl space-y-1">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{batchMessage}</span>
+                </div>
+                {isBatchPolling && batchTaskStatus && (
+                  <p className="text-[11px] text-emerald-600 pl-6">
+                    Status: {batchTaskStatus}
+                    {typeof batchTaskMeta?.current === 'number' && typeof batchTaskMeta?.total === 'number'
+                      ? ` (${batchTaskMeta.current}/${batchTaskMeta.total})`
+                      : ''}
+                  </p>
+                )}
               </div>
             )}
 

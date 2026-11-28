@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
@@ -42,8 +43,8 @@ class ReimbursementClaimViewSet(viewsets.ModelViewSet):
         if user.role == User.Role.MANAGER:
             # Manager sees own claims + claims of managed employees
             return qs.filter(
-                employee__profile__manager=user
-            ) | qs.filter(employee=user)
+                Q(employee=user) | Q(employee__profile__manager=user)
+            )
 
         # Standard employee sees only own claims
         return qs.filter(employee=user)

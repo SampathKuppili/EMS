@@ -4,11 +4,16 @@ from accounts.serializers import BasicUserSerializer
 
 
 class DepartmentSerializer(serializers.ModelSerializer):
-    employee_count = serializers.IntegerField(source='employees.count', read_only=True)
+    employee_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Department
         fields = ['id', 'name', 'description', 'is_active', 'employee_count', 'created_at', 'updated_at']
+
+    def get_employee_count(self, obj) -> int:
+        if hasattr(obj, 'employee_count'):
+            return obj.employee_count
+        return obj.employees.filter(user__is_active=True).count()
 
 
 class HolidaySerializer(serializers.ModelSerializer):

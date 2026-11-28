@@ -479,3 +479,39 @@ export interface Payslip {
   updated_at: string;
 }
 
+
+// -------------------------------------------------------------
+// Background Task (Celery) Status Tracking
+// -------------------------------------------------------------
+export type TaskStatus = 'PENDING' | 'STARTED' | 'SUCCESS' | 'FAILURE' | 'RETRY';
+
+export interface TaskStatusResponse<T = Record<string, unknown>> {
+  task_id: string;
+  status: TaskStatus;
+  result?: T;
+  error?: string;
+  meta?: {
+    current?: number;
+    total?: number;
+    [key: string]: unknown;
+  };
+}
+
+export interface TaskDispatchResponse {
+  task_id: string;
+  message: string;
+  status: 'QUEUED';
+}
+
+export interface BatchPayrollResult {
+  message: string;
+  created_count: number;
+  updated_count: number;
+  total_processed: number;
+}
+
+export interface AttendanceClassifyResult {
+  date: string;
+  classified_count: number;
+  message: string;
+}

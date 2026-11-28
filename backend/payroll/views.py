@@ -85,7 +85,7 @@ class PayslipTemplateViewSet(viewsets.ModelViewSet):
     - HR / Staff: Read active templates for styling payslip views.
     """
     serializer_class = PayslipTemplateSerializer
-    queryset = PayslipTemplate.objects.all()
+    queryset = PayslipTemplate.objects.select_related('created_by').all()
     filterset_fields = ['theme_code', 'is_default']
     search_fields = ['name', 'company_name']
 
@@ -121,6 +121,7 @@ class PayslipViewSet(viewsets.ModelViewSet):
             'employee__profile',
             'employee__profile__department',
             'template',
+            'template__created_by',
             'generated_by',
         ).all()
 
@@ -142,6 +143,7 @@ class PayslipViewSet(viewsets.ModelViewSet):
     def generate_batch(self, request):
         """
         Batch-generate monthly payslips for active employees using their active SalaryStructure.
+        Dispatches as async Celery task. Returns task_id for polling.
         Payload: { "month": 11, "year": 2026, "payment_date": "2026-11-30", "template_id": 1 }
         """
         month = request.data.get('month')
@@ -152,83 +154,17 @@ class PayslipViewSet(viewsets.ModelViewSet):
         if not month or not year:
             raise ValidationError({'detail': 'Both month (1-12) and year (e.g. 2026) are required.'})
 
-        month = int(month)
-        year = int(year)
-
-        template = None
-        if template_id:
-            template = PayslipTemplate.objects.filter(id=template_id).first()
-        if not template:
-            template = PayslipTemplate.objects.filter(is_default=True).first() or PayslipTemplate.objects.first()
-
-        structures = SalaryStructure.objects.filter(
-            is_active=True,
-            employee__is_active=True,
-        ).select_related('employee').prefetch_related('components')
-
-        created_count = 0
-        updated_count = 0
-
-        for struct in structures:
-            emp = struct.employee
-            base = struct.base_salary
-            currency = struct.currency
-
-            earnings_items = [{'name': 'Basic Salary', 'amount': float(base)}]
-            deductions_items = []
-
-            total_earnings = base
-            total_deductions = Decimal('0.00')
-
-            for comp in struct.components.all():
-                comp_amt = comp.amount
-                if comp.calculation_type == SalaryComponent.CalculationType.PERCENTAGE:
-                    comp_amt = (base * comp.amount) / Decimal('100.00')
-
-                if comp.component_type == SalaryComponent.ComponentType.EARNING:
-                    earnings_items.append({'name': comp.name, 'amount': float(comp_amt)})
-                    total_earnings += comp_amt
-                else:
-                    deductions_items.append({'name': comp.name, 'amount': float(comp_amt)})
-                    total_deductions += comp_amt
-
-            # Check if active TDS deduction exists for employee
-            tax_profile = TaxDeduction.objects.filter(employee=emp, tax_year=year).first()
-            if tax_profile and tax_profile.tds_monthly_deduction > 0:
-                tds_amt = tax_profile.tds_monthly_deduction
-                deductions_items.append({'name': f'TDS / Tax ({tax_profile.get_tax_regime_display()})', 'amount': float(tds_amt)})
-                total_deductions += tds_amt
-
-            net_salary = max(Decimal('0.00'), total_earnings - total_deductions)
-
-            payslip, created = Payslip.objects.update_or_create(
-                employee=emp,
-                month=month,
-                year=year,
-                defaults={
-                    'template': template,
-                    'payment_date': payment_date,
-                    'currency': currency,
-                    'basic_salary': base,
-                    'total_earnings': total_earnings,
-                    'total_deductions': total_deductions,
-                    'net_salary': net_salary,
-                    'earnings_breakdown': earnings_items,
-                    'deductions_breakdown': deductions_items,
-                    'status': Payslip.Status.PUBLISHED,
-                    'working_days': 30,
-                    'paid_days': Decimal('30.0'),
-                    'generated_by': request.user,
-                }
-            )
-
-            if created:
-                created_count += 1
-            else:
-                updated_count += 1
+        from payroll.tasks import generate_batch_payslips_task
+        result = generate_batch_payslips_task.delay(
+            month=int(month),
+            year=int(year),
+            payment_date=str(payment_date),
+            template_id=template_id,
+            generated_by_id=request.user.id,
+        )
 
         return Response({
-            'message': f'Payroll processed for {month}/{year}: {created_count} created, {updated_count} updated.',
-            'created_count': created_count,
-            'updated_count': updated_count,
-        })
+            'task_id': result.id,
+            'message': f'Payroll generation for {month}/{year} has been queued.',
+            'status': 'QUEUED',
+        }, status=status.HTTP_202_ACCEPTED)

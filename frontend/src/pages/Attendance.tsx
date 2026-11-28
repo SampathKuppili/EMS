@@ -1,7 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiClient } from '../api/client';
-import type { AttendanceRecord, AttendanceSummary, User } from '../api/types';
+import type {
+  AttendanceRecord,
+  AttendanceSummary,
+  AttendanceClassifyResult,
+  TaskDispatchResponse,
+  User,
+} from '../api/types';
+import { useTaskPolling } from '../hooks/useTaskPolling';
 import { AttendanceBadge } from '../components/AttendanceBadge';
 import { AttendancePunchWidget } from '../components/AttendancePunchWidget';
 import { Pagination } from '../components/common/Pagination';
@@ -143,25 +150,50 @@ export const Attendance: React.FC = () => {
     currentPage * pageSize
   );
 
-  // Run auto-classification
-  const handleAutoClassify = async () => {
-    setAutoClassifying(true);
-    setAutoClassifyMsg('');
-    try {
-      const res = await apiClient.post('/attendance/auto-classify/', {
-        date: classifyDate,
-      });
-      setAutoClassifyMsg(res.data.message || 'Auto-classification complete!');
+  const { startPolling: startClassifyPolling } = useTaskPolling<AttendanceClassifyResult>({
+    onSuccess: async (res) => {
+      const typed = res as AttendanceClassifyResult | undefined;
+      setAutoClassifyMsg(typed?.message || 'Auto-classification complete!');
+      setAutoClassifying(false);
       await fetchData();
       setTimeout(() => {
         setClassifyModalOpen(false);
         setAutoClassifyMsg('');
       }, 2000);
+    },
+    onError: (errMsg) => {
+      setAutoClassifyMsg(errMsg || 'Classification failed.');
+      setAutoClassifying(false);
+    },
+  });
+
+  // Run auto-classification
+  const handleAutoClassify = async () => {
+    setAutoClassifying(true);
+    setAutoClassifyMsg('');
+    try {
+      const res = await apiClient.post<TaskDispatchResponse | AttendanceClassifyResult>(
+        '/attendance/auto-classify/',
+        {
+          date: classifyDate,
+        }
+      );
+      if ('task_id' in res.data && res.data.task_id) {
+        setAutoClassifyMsg(res.data.message || 'Auto-classification queued...');
+        startClassifyPolling(res.data.task_id);
+      } else {
+        setAutoClassifyMsg(res.data.message || 'Auto-classification complete!');
+        setAutoClassifying(false);
+        await fetchData();
+        setTimeout(() => {
+          setClassifyModalOpen(false);
+          setAutoClassifyMsg('');
+        }, 2000);
+      }
     } catch (err: any) {
       setAutoClassifyMsg(
         err.response?.data?.message || err.response?.data?.detail || 'Classification failed.'
       );
-    } finally {
       setAutoClassifying(false);
     }
   };

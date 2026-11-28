@@ -99,6 +99,9 @@ class CheckInView(APIView):
             msg = exc.message_dict if hasattr(exc, 'message_dict') else str(exc)
             return Response({"detail": msg}, status=status.HTTP_400_BAD_REQUEST)
 
+        record = AttendanceRecord.objects.select_related(
+            'employee', 'employee__profile', 'employee__profile__department',
+        ).get(pk=record.pk)
         record_data = AttendanceRecordSerializer(record).data
         formatted_time = timezone.localtime(record.check_in).strftime('%I:%M %p')
         return Response({
@@ -128,6 +131,9 @@ class CheckOutView(APIView):
             msg = exc.message_dict if hasattr(exc, 'message_dict') else str(exc)
             return Response({"detail": msg}, status=status.HTTP_400_BAD_REQUEST)
 
+        record = AttendanceRecord.objects.select_related(
+            'employee', 'employee__profile', 'employee__profile__department',
+        ).get(pk=record.pk)
         record_data = AttendanceRecordSerializer(record).data
         formatted_time = timezone.localtime(record.check_out).strftime('%I:%M %p')
         return Response({
@@ -296,10 +302,12 @@ class AutoClassifyAttendanceView(APIView):
         serializer.is_valid(raise_exception=True)
         target_date = serializer.validated_data.get('date') or timezone.localdate()
 
-        classified_count = auto_classify_absences_for_date(target_date)
+        from attendance.tasks import auto_classify_attendance_task
+        result = auto_classify_attendance_task.delay(str(target_date))
 
         return Response({
+            "task_id": result.id,
             "date": target_date,
-            "classified_count": classified_count,
-            "message": f"Successfully classified {classified_count} attendance records for {target_date}.",
-        }, status=status.HTTP_200_OK)
+            "message": f"Attendance classification for {target_date} has been queued.",
+            "status": "QUEUED",
+        }, status=status.HTTP_202_ACCEPTED)

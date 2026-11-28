@@ -19,7 +19,12 @@ def get_today_attendance_status(employee: User, target_date: date = None) -> dic
         target_date = timezone.localdate()
 
     # 1. Existing record?
-    record = AttendanceRecord.objects.filter(employee=employee, date=target_date).first()
+    record = (
+        AttendanceRecord.objects
+        .select_related('employee', 'employee__profile', 'employee__profile__department')
+        .filter(employee=employee, date=target_date)
+        .first()
+    )
 
     # 2. Check if holiday
     holiday = Holiday.objects.filter(date=target_date).first()
@@ -194,9 +199,9 @@ def auto_classify_absences_for_date(target_date: date = None) -> int:
     if target_date is None:
         target_date = timezone.localdate()
 
-    is_holiday = Holiday.objects.filter(date=target_date).exists()
-    is_weekend = target_date.weekday() in (5, 6)
     holiday_obj = Holiday.objects.filter(date=target_date).first()
+    is_holiday = holiday_obj is not None
+    is_weekend = target_date.weekday() in (5, 6)
 
     active_employees = User.objects.filter(is_active=True).exclude(
         attendance_records__date=target_date

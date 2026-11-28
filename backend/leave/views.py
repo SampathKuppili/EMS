@@ -115,6 +115,7 @@ class LeaveBalanceViewSet(viewsets.ReadOnlyModelViewSet):
             year=data['year'],
             defaults=defaults,
         )
+        balance = LeaveBalance.objects.select_related('employee', 'leave_type').get(pk=balance.pk)
         return Response(LeaveBalanceSerializer(balance).data, status=status.HTTP_200_OK)
 
 
@@ -195,6 +196,13 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
         comment = request.data.get('comment', '').strip()
         try:
             leave_request = process_leave_approval(pk, request.user, 'APPROVED', comment)
+            leave_request = (
+                LeaveRequest.objects.select_related(
+                    'employee', 'employee__profile', 'employee__profile__department', 'leave_type',
+                )
+                .prefetch_related('approval_history', 'approval_history__approver')
+                .get(pk=leave_request.pk)
+            )
             return Response(LeaveRequestSerializer(leave_request).data, status=status.HTTP_200_OK)
         except PermissionDenied as e:
             return Response({'detail': str(e)}, status=status.HTTP_403_FORBIDDEN)
@@ -208,6 +216,13 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
         comment = request.data.get('comment', '').strip()
         try:
             leave_request = process_leave_approval(pk, request.user, 'REJECTED', comment)
+            leave_request = (
+                LeaveRequest.objects.select_related(
+                    'employee', 'employee__profile', 'employee__profile__department', 'leave_type',
+                )
+                .prefetch_related('approval_history', 'approval_history__approver')
+                .get(pk=leave_request.pk)
+            )
             return Response(LeaveRequestSerializer(leave_request).data, status=status.HTTP_200_OK)
         except PermissionDenied as e:
             return Response({'detail': str(e)}, status=status.HTTP_403_FORBIDDEN)
@@ -221,6 +236,13 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
         reason = request.data.get('cancellation_reason', '').strip()
         try:
             leave_request = process_leave_cancellation(pk, request.user, reason)
+            leave_request = (
+                LeaveRequest.objects.select_related(
+                    'employee', 'employee__profile', 'employee__profile__department', 'leave_type',
+                )
+                .prefetch_related('approval_history', 'approval_history__approver')
+                .get(pk=leave_request.pk)
+            )
             return Response(LeaveRequestSerializer(leave_request).data, status=status.HTTP_200_OK)
         except PermissionDenied as e:
             return Response({'detail': str(e)}, status=status.HTTP_403_FORBIDDEN)
