@@ -7,6 +7,7 @@ import { Sidebar } from './components/Sidebar';
 import { apiClient } from './api/client';
 
 import { Login } from './pages/Login';
+import { ForgotPassword } from './pages/ForgotPassword';
 import { Dashboard } from './pages/Dashboard';
 import { ApplyLeave } from './pages/ApplyLeave';
 import { MyRequests } from './pages/MyRequests';
@@ -102,6 +103,7 @@ export const App: React.FC = () => {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
 
           {/* Protected Routes inside Modern AppLayout */}
           <Route

@@ -9,6 +9,33 @@ export const apiClient = axios.create({
   },
 });
 
+// In-flight GET request deduplication for simultaneous component mounting
+const inFlightRequests = new Map<string, Promise<any>>();
+const originalGet = apiClient.get.bind(apiClient);
+
+apiClient.get = ((url: string, config?: any) => {
+  const isDeduplicable =
+    url.includes('/attendance/today/') || url.includes('/notifications/unread-count/');
+
+  if (!isDeduplicable) {
+    return originalGet(url, config);
+  }
+
+  const cacheKey = `${url}_${JSON.stringify(config?.params || {})}`;
+  if (inFlightRequests.has(cacheKey)) {
+    return inFlightRequests.get(cacheKey)!;
+  }
+
+  const promise = originalGet(url, config).finally(() => {
+    setTimeout(() => {
+      inFlightRequests.delete(cacheKey);
+    }, 1500);
+  });
+
+  inFlightRequests.set(cacheKey, promise);
+  return promise;
+}) as any;
+
 // Request interceptor: attach bearer token
 apiClient.interceptors.request.use(
   (config) => {

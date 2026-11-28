@@ -58,7 +58,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem('user_data', JSON.stringify(userData));
 
     setUser(userData);
-    await fetchCurrentUser();
+    setIsLoading(false);
   };
 
   const logout = () => {
