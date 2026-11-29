@@ -18,6 +18,8 @@ interface UseTaskPollingOptions {
 }
 
 interface UseTaskPollingReturn<T> {
+  /** Active task ID being polled */
+  taskId: string | null;
   /** Current task status */
   status: TaskStatus | null;
   /** Task result data (available when status is SUCCESS) */
@@ -164,6 +166,7 @@ export function useTaskPolling<T = Record<string, unknown>>(
   }, []);
 
   return {
+    taskId,
     status,
     result,
     error,
