@@ -211,7 +211,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      <header className="h-16 bg-white/75 dark:bg-slate-900/70 backdrop-blur-xl border-b border-white/60 dark:border-white/10 sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 lg:px-8 shadow-2xs transition-colors">
+      <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 lg:px-8 transition-colors">
         {/* Left: Mobile Toggle & Minimal Breadcrumb */}
         <div className="flex items-center gap-3">
           {onToggleMobileSidebar && (

@@ -23,6 +23,7 @@ import { Documents } from './pages/Documents';
 import { Payroll } from './pages/Payroll';
 import { DepartmentsPage } from './pages/hr/DepartmentsPage';
 import { EmployeesPage } from './pages/hr/EmployeesPage';
+import { EmployeeOnboardingPage } from './pages/hr/EmployeeOnboardingPage';
 import { HolidaysPage } from './pages/hr/HolidaysPage';
 import { LeavePoliciesPage } from './pages/hr/LeavePoliciesPage';
 
@@ -66,7 +67,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   }, [user]);
 
   return (
-    <div className="min-h-screen bg-transparent text-slate-900 dark:text-slate-100 flex transition-colors duration-150 relative">
+    <div className="app-shell min-h-screen flex transition-colors duration-150 relative">
       {/* Sleek Collapsible Sidebar */}
       <Sidebar
         mobileOpen={mobileSidebarOpen}
@@ -87,7 +88,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           onRefreshNotifications={refreshBadges}
         />
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 w-full max-w-[1720px] mx-auto">
+        <main className="page-content flex-1 px-4 sm:px-6 lg:px-8 py-6 w-full">
           {children}
         </main>
       </div>
@@ -221,6 +222,16 @@ export const App: React.FC = () => {
               <ProtectedRoute allowedRoles={['ADMIN', 'HR_MANAGER']}>
                 <AppLayout>
                   <EmployeesPage />
+                </AppLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/hr/employees/new"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN', 'HR_MANAGER']}>
+                <AppLayout>
+                  <EmployeeOnboardingPage />
                 </AppLayout>
               </ProtectedRoute>
             }

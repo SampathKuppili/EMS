@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import type { User, Department, Role, LeaveType } from '../../api/types';
@@ -20,6 +21,7 @@ import {
 
 export const EmployeesPage: React.FC = () => {
   const { user: currentUser } = useAuth();
+  const navigate = useNavigate();
 
   const [employees, setEmployees] = useState<User[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -151,20 +153,7 @@ export const EmployeesPage: React.FC = () => {
 
   // Open Create
   const handleOpenCreate = () => {
-    setEditingEmp(null);
-    setEmpEmail('');
-    setEmpFirstName('');
-    setEmpLastName('');
-    setEmpRole('EMPLOYEE');
-    setEmpDeptId(departments[0]?.id ? String(departments[0].id) : '');
-    setEmpManagerId('');
-    setEmpPassword('WelcomePass123!');
-    setEmpDesignation('');
-    setEmpJoiningDate(new Date().toISOString().split('T')[0]);
-    setEmpPhone('');
-    setEmpIsActive(true);
-    setModalError('');
-    setShowModal(true);
+    navigate('/hr/employees/new');
   };
 
   // Open Edit

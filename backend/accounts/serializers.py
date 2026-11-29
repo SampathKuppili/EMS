@@ -33,6 +33,7 @@ class EmployeeProfileNestedSerializer(serializers.ModelSerializer):
             'phone_number',
             'address',
             'emergency_contact',
+            'blood_group',
             'avatar',
             'created_at',
             'updated_at',
@@ -136,6 +137,9 @@ class HRUserCreateUpdateSerializer(serializers.ModelSerializer):
     designation = serializers.CharField(required=False, allow_blank=True, write_only=True)
     joining_date = serializers.DateField(required=False, allow_null=True, write_only=True)
     phone_number = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    emergency_contact = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    blood_group = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    avatar = serializers.CharField(required=False, allow_blank=True, write_only=True)
     profile = EmployeeProfileNestedSerializer(read_only=True)
 
     class Meta:
@@ -154,6 +158,9 @@ class HRUserCreateUpdateSerializer(serializers.ModelSerializer):
             'designation',
             'joining_date',
             'phone_number',
+            'emergency_contact',
+            'blood_group',
+            'avatar',
             'profile',
         ]
 
@@ -165,6 +172,9 @@ class HRUserCreateUpdateSerializer(serializers.ModelSerializer):
         designation = validated_data.pop('designation', '')
         joining_date = validated_data.pop('joining_date', None)
         phone = validated_data.pop('phone_number', '')
+        emergency_contact = validated_data.pop('emergency_contact', '')
+        blood_group = validated_data.pop('blood_group', '')
+        avatar = validated_data.pop('avatar', '')
 
         user = User.objects.create_user(password=password, **validated_data)
         if not emp_code:
@@ -178,6 +188,9 @@ class HRUserCreateUpdateSerializer(serializers.ModelSerializer):
             designation=designation,
             joining_date=joining_date,
             phone_number=phone,
+            emergency_contact=emergency_contact,
+            blood_group=blood_group,
+            avatar=avatar,
         )
         return user
 
@@ -189,6 +202,9 @@ class HRUserCreateUpdateSerializer(serializers.ModelSerializer):
         designation = validated_data.pop('designation', None)
         joining_date = validated_data.pop('joining_date', None)
         phone = validated_data.pop('phone_number', None)
+        emergency_contact = validated_data.pop('emergency_contact', None)
+        blood_group = validated_data.pop('blood_group', None)
+        avatar = validated_data.pop('avatar', None)
 
         if password:
             instance.set_password(password)
@@ -213,5 +229,11 @@ class HRUserCreateUpdateSerializer(serializers.ModelSerializer):
             profile.joining_date = joining_date
         if phone is not None:
             profile.phone_number = phone
+        if emergency_contact is not None:
+            profile.emergency_contact = emergency_contact
+        if blood_group is not None:
+            profile.blood_group = blood_group
+        if avatar is not None:
+            profile.avatar = avatar
         profile.save()
         return instance

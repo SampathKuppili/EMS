@@ -37,6 +37,7 @@ export interface EmployeeProfile {
   phone_number: string;
   address: string;
   emergency_contact: string;
+    blood_group?: string;
   avatar?: string;
 }
 

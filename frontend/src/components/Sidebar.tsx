@@ -161,7 +161,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white/75 dark:bg-slate-900/70 backdrop-blur-xl border-r border-white/60 dark:border-white/10 select-none transition-colors duration-150">
+    <div className="flex flex-col h-full bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 select-none transition-colors duration-150">
       {/* Brand Header */}
       <div
         className={`h-16 border-b border-slate-100 dark:border-slate-800 flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-4'
