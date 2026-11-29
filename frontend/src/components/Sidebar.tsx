@@ -136,6 +136,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               icon: ShieldCheck,
               children: [
                 { label: 'Departments', to: '/hr/departments', icon: Building },
+                { label: 'Organization Setup', to: '/hr/organization', icon: Building },
+                { label: 'Attendance Setup', to: '/hr/attendance-setup', icon: Clock },
                 { label: 'Employees', to: '/hr/employees', icon: Users },
                 { label: 'Holidays', to: '/hr/holidays', icon: CalendarDays },
                 { label: 'Leave Policies', to: '/hr/leave-policies', icon: Briefcase },

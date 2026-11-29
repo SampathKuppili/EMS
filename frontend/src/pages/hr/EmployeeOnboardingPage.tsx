@@ -2,28 +2,35 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ImagePlus, Save, UserPlus, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../../api/client';
-import type { Department, Role, User } from '../../api/types';
+import type { Branch, Department, Designation, Role, User } from '../../api/types';
 
 const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 export const EmployeeOnboardingPage: React.FC = () => {
   const navigate = useNavigate();
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [designations, setDesignations] = useState<Designation[]>([]);
   const [employees, setEmployees] = useState<User[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [avatar, setAvatar] = useState('');
   const [form, setForm] = useState({
     first_name: '', last_name: '', email: '', role: 'EMPLOYEE' as Role,
-    department_id: '', manager_id: '', designation: '', joining_date: new Date().toISOString().split('T')[0],
+    department_id: '', branch_id: '', designation_id: '', manager_id: '', designation: '', joining_date: new Date().toISOString().split('T')[0],
     phone_number: '', emergency_contact: '', blood_group: '', password: 'WelcomePass123!', is_active: true,
   });
 
   useEffect(() => {
-    Promise.all([apiClient.get('/departments/'), apiClient.get('/users/')])
-      .then(([deptRes, empRes]) => {
+    Promise.all([
+      apiClient.get('/departments/'), apiClient.get('/users/'),
+      apiClient.get('/branches/'), apiClient.get('/designations/'),
+    ])
+      .then(([deptRes, empRes, branchRes, designationRes]) => {
         setDepartments(deptRes.data.results || deptRes.data || []);
         setEmployees(empRes.data.results || empRes.data || []);
+        setBranches(branchRes.data.results || branchRes.data || []);
+        setDesignations(designationRes.data.results || designationRes.data || []);
       })
       .catch(() => setError('We could not load departments and reporting managers.'));
   }, []);
@@ -47,6 +54,8 @@ export const EmployeeOnboardingPage: React.FC = () => {
       await apiClient.post('/users/', {
         ...form,
         department_id: form.department_id ? Number(form.department_id) : null,
+        branch_id: form.branch_id ? Number(form.branch_id) : null,
+        designation_id: form.designation_id ? Number(form.designation_id) : null,
         manager_id: form.manager_id ? Number(form.manager_id) : null,
         avatar,
       });
@@ -87,11 +96,12 @@ export const EmployeeOnboardingPage: React.FC = () => {
           <Field label="Work email" required type="email" value={form.email} onChange={(v) => update('email', v)} />
           <Field label="Initial password" required type="password" value={form.password} onChange={(v) => update('password', v)} />
           <label className="space-y-1 text-sm font-semibold text-slate-700">System role<select value={form.role} onChange={(e) => update('role', e.target.value)} className="mt-1 w-full px-3 py-2"><option value="EMPLOYEE">Employee</option><option value="INTERN">Intern</option><option value="MANAGER">Manager</option><option value="HR_MANAGER">HR Manager</option><option value="ADMIN">System Administrator</option></select></label>
-          <Field label="Job designation" value={form.designation} onChange={(v) => update('designation', v)} placeholder="e.g. Product Designer" />
+          <label className="space-y-1 text-sm font-semibold text-slate-700">Job designation<select value={form.designation_id} onChange={(e) => update('designation_id', e.target.value)} className="mt-1 w-full px-3 py-2"><option value="">Select designation</option>{designations.filter((designation) => designation.is_active !== false).map((designation) => <option key={designation.id} value={designation.id}>{designation.name}</option>)}</select></label>
         </div></section>
 
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="text-base font-bold text-slate-900">Employment and contacts</h2><div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="space-y-1 text-sm font-semibold text-slate-700">Department<select value={form.department_id} onChange={(e) => update('department_id', e.target.value)} className="mt-1 w-full px-3 py-2"><option value="">No department assigned</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
+          <label className="space-y-1 text-sm font-semibold text-slate-700">Branch<select value={form.branch_id} onChange={(e) => update('branch_id', e.target.value)} className="mt-1 w-full px-3 py-2"><option value="">No branch assigned</option>{branches.filter((branch) => branch.is_active !== false).map((branch) => <option key={branch.id} value={branch.id}>{branch.name} ({branch.code})</option>)}</select></label>
           <label className="space-y-1 text-sm font-semibold text-slate-700">Reporting manager<select value={form.manager_id} onChange={(e) => update('manager_id', e.target.value)} className="mt-1 w-full px-3 py-2"><option value="">No reporting manager</option>{employees.filter((employee) => ['MANAGER', 'HR_MANAGER', 'ADMIN'].includes(employee.role)).map((employee) => <option key={employee.id} value={employee.id}>{employee.full_name}</option>)}</select></label>
           <Field label="Joining date" type="date" value={form.joining_date} onChange={(v) => update('joining_date', v)} />
           <Field label="Phone number" type="tel" value={form.phone_number} onChange={(v) => update('phone_number', v)} />

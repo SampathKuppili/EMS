@@ -2,12 +2,36 @@ from datetime import date
 from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from accounts.models import User
-from .models import AttendanceRecord
+from .models import AttendanceRecord, EmployeeScheduleAssignment
 from leave.models import LeaveRequest
 from organization.models import Holiday
+
+
+def get_effective_schedule(employee: User, target_date: date):
+    """Resolve the latest effective schedule assignment for an employee/date."""
+    return (
+        EmployeeScheduleAssignment.objects
+        .select_related('work_schedule', 'work_schedule__shift')
+        .filter(
+            employee=employee,
+            effective_from__lte=target_date,
+        )
+        .filter(Q(effective_to__isnull=True) | Q(effective_to__gte=target_date))
+        .order_by('-effective_from', '-id')
+        .first()
+    )
+
+
+def is_scheduled_workday(employee: User, target_date: date) -> bool:
+    """Return schedule-aware workday status, retaining Mon-Fri fallback for unassigned employees."""
+    assignment = get_effective_schedule(employee, target_date)
+    if not assignment:
+        return target_date.weekday() not in (5, 6)
+    return target_date.weekday() in assignment.work_schedule.working_days
 
 
 def get_today_attendance_status(employee: User, target_date: date = None) -> dict:
@@ -30,7 +54,8 @@ def get_today_attendance_status(employee: User, target_date: date = None) -> dic
     holiday = Holiday.objects.filter(date=target_date).first()
 
     # 3. Check if weekend
-    is_weekend = target_date.weekday() in (5, 6)
+    schedule_assignment = get_effective_schedule(employee, target_date)
+    is_weekend = not is_scheduled_workday(employee, target_date)
 
     # 4. Check if approved leave exists
     leave = LeaveRequest.objects.filter(
@@ -80,6 +105,8 @@ def get_today_attendance_status(employee: User, target_date: date = None) -> dic
         "is_on_leave": leave is not None,
         "leave_name": leave.leave_type.name if leave else None,
         "is_half_day_leave": leave.is_half_day if leave else False,
+        "schedule_name": schedule_assignment.work_schedule.name if schedule_assignment else None,
+        "shift_name": schedule_assignment.work_schedule.shift.name if schedule_assignment else None,
     }
 
 
@@ -201,7 +228,7 @@ def auto_classify_absences_for_date(target_date: date = None) -> int:
 
     holiday_obj = Holiday.objects.filter(date=target_date).first()
     is_holiday = holiday_obj is not None
-    is_weekend = target_date.weekday() in (5, 6)
+    is_weekend_by_calendar = target_date.weekday() in (5, 6)
 
     active_employees = User.objects.filter(is_active=True).exclude(
         attendance_records__date=target_date
@@ -224,9 +251,9 @@ def auto_classify_absences_for_date(target_date: date = None) -> int:
         if is_holiday:
             status = AttendanceRecord.Status.HOLIDAY
             notes = f"Company Holiday: {holiday_obj.name}"
-        elif is_weekend:
+        elif not is_scheduled_workday(emp, target_date):
             status = AttendanceRecord.Status.WEEKEND
-            notes = "Scheduled Weekend"
+            notes = "Non-working day according to assigned schedule" if not is_weekend_by_calendar else "Scheduled Weekend"
         elif emp.id in approved_leaves:
             leave = approved_leaves[emp.id]
             status = AttendanceRecord.Status.ON_LEAVE

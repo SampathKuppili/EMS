@@ -8,10 +8,16 @@ from .views import (
     AttendanceRecordViewSet,
     AttendanceSummaryView,
     AutoClassifyAttendanceView,
+    ShiftViewSet,
+    WorkScheduleViewSet,
+    EmployeeScheduleAssignmentViewSet,
 )
 
 router = DefaultRouter()
 router.register(r'records', AttendanceRecordViewSet, basename='attendance-records')
+router.register(r'shifts', ShiftViewSet, basename='shift')
+router.register(r'work-schedules', WorkScheduleViewSet, basename='work-schedule')
+router.register(r'schedule-assignments', EmployeeScheduleAssignmentViewSet, basename='schedule-assignment')
 
 urlpatterns = [
     path('today/', TodayAttendanceView.as_view(), name='attendance-today'),

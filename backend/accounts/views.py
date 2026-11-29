@@ -3,6 +3,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
+from django.utils import timezone
 
 from accounts.models import User
 from accounts.permissions import IsAdminOrHR
@@ -12,6 +13,8 @@ from accounts.serializers import (
     EmployeeSelfUpdateSerializer,
     HRUserCreateUpdateSerializer,
 )
+from organization.models import EmployeeLifecycleEvent
+from organization.serializers import EmployeeLifecycleEventSerializer
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
@@ -29,7 +32,7 @@ class CurrentUserView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return (
-            User.objects.select_related('profile', 'profile__department', 'profile__manager')
+            User.objects.select_related('profile', 'profile__department', 'profile__branch', 'profile__designation_ref', 'profile__manager')
             .get(pk=self.request.user.pk)
         )
 
@@ -69,7 +72,30 @@ class UserManagementViewSet(viewsets.ModelViewSet):
             )
         user.is_active = not user.is_active
         user.save(update_fields=['is_active'])
+        if hasattr(user, 'profile'):
+            user.profile.employment_status = 'ACTIVE' if user.is_active else 'EXITED'
+            user.profile.exit_date = None if user.is_active else timezone.localdate()
+            user.profile.save(update_fields=['employment_status', 'exit_date', 'updated_at'])
+            EmployeeLifecycleEvent.objects.create(
+                employee=user,
+                event_type=EmployeeLifecycleEvent.EventType.STATUS_CHANGED,
+                effective_date=timezone.localdate(),
+                summary=f"Account {'activated' if user.is_active else 'deactivated'}",
+                details={'is_active': user.is_active},
+                recorded_by=request.user,
+            )
         return Response(UserDetailSerializer(user).data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['get', 'post'], url_path='lifecycle')
+    def lifecycle(self, request, pk=None):
+        employee = self.get_object()
+        if request.method == 'GET':
+            events = EmployeeLifecycleEvent.objects.filter(employee=employee).select_related('recorded_by')
+            return Response(EmployeeLifecycleEventSerializer(events, many=True).data)
+        serializer = EmployeeLifecycleEventSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        event = serializer.save(employee=employee, recorded_by=request.user)
+        return Response(EmployeeLifecycleEventSerializer(event).data, status=status.HTTP_201_CREATED)
 
 
 class ChangePasswordView(APIView):

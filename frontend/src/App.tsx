@@ -26,6 +26,8 @@ import { EmployeesPage } from './pages/hr/EmployeesPage';
 import { EmployeeOnboardingPage } from './pages/hr/EmployeeOnboardingPage';
 import { HolidaysPage } from './pages/hr/HolidaysPage';
 import { LeavePoliciesPage } from './pages/hr/LeavePoliciesPage';
+import { OrganizationSetupPage } from './pages/hr/OrganizationSetupPage';
+import { AttendanceSetupPage } from './pages/hr/AttendanceSetupPage';
 
 const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
@@ -252,6 +254,26 @@ export const App: React.FC = () => {
               <ProtectedRoute allowedRoles={['ADMIN', 'HR_MANAGER']}>
                 <AppLayout>
                   <LeavePoliciesPage />
+                </AppLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/hr/organization"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN', 'HR_MANAGER']}>
+                <AppLayout>
+                  <OrganizationSetupPage />
+                </AppLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/hr/attendance-setup"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN', 'HR_MANAGER']}>
+                <AppLayout>
+                  <AttendanceSetupPage />
                 </AppLayout>
               </ProtectedRoute>
             }

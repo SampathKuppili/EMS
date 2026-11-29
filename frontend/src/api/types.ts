@@ -24,15 +24,39 @@ export interface Department {
   employee_count?: number;
 }
 
+export interface Branch {
+  id: number;
+  name: string;
+  code: string;
+  address?: string;
+  city?: string;
+  country?: string;
+  is_active?: boolean;
+}
+
+export interface Designation {
+  id: number;
+  name: string;
+  code: string;
+  description?: string;
+  level: number;
+  is_active?: boolean;
+}
+
 export interface EmployeeProfile {
   id: number;
   employee_code: string;
   department: number | null;
   department_name?: string;
+  branch: number | null;
+  branch_name?: string;
   manager: number | null;
   manager_name?: string;
   manager_email?: string;
   designation: string;
+  designation_ref: number | null;
+  designation_name?: string;
+  employment_status?: 'ACTIVE' | 'ON_NOTICE' | 'ON_LEAVE' | 'EXITED' | 'SUSPENDED';
   joining_date: string | null;
   phone_number: string;
   address: string;
@@ -259,6 +283,41 @@ export interface AttendanceRecord {
   updated_at: string;
 }
 
+export interface Shift {
+  id: number;
+  name: string;
+  code: string;
+  start_time: string;
+  end_time: string;
+  break_duration_minutes: number;
+  grace_period_minutes: number;
+  is_overnight: boolean;
+  is_active: boolean;
+}
+
+export interface WorkSchedule {
+  id: number;
+  name: string;
+  code: string;
+  shift: number;
+  shift_name?: string;
+  working_days: number[];
+  is_active: boolean;
+}
+
+export interface EmployeeScheduleAssignment {
+  id: number;
+  employee: number;
+  employee_name: string;
+  work_schedule: number;
+  work_schedule_name?: string;
+  effective_from: string;
+  effective_to?: string | null;
+  assigned_by?: number;
+  assigned_by_name?: string;
+  notes?: string;
+}
+
 export interface TodayAttendanceStatus {
   date: string;
   status_label: string;
@@ -270,6 +329,8 @@ export interface TodayAttendanceStatus {
   is_on_leave: boolean;
   leave_name: string | null;
   is_half_day_leave: boolean;
+  schedule_name?: string | null;
+  shift_name?: string | null;
   record: AttendanceRecord | null;
   elapsed_seconds: number;
 }

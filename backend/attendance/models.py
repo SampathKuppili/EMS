@@ -4,6 +4,88 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 
+class Shift(models.Model):
+    name = models.CharField(_('name'), max_length=100, unique=True)
+    code = models.CharField(_('code'), max_length=30, unique=True)
+    start_time = models.TimeField(_('start time'))
+    end_time = models.TimeField(_('end time'))
+    break_duration_minutes = models.PositiveSmallIntegerField(_('break duration (minutes)'), default=0)
+    grace_period_minutes = models.PositiveSmallIntegerField(_('grace period (minutes)'), default=0)
+    is_overnight = models.BooleanField(_('overnight shift'), default=False)
+    is_active = models.BooleanField(_('is active'), default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return f'{self.name} ({self.code})'
+
+
+class WorkSchedule(models.Model):
+    name = models.CharField(_('name'), max_length=120, unique=True)
+    code = models.CharField(_('code'), max_length=30, unique=True)
+    shift = models.ForeignKey(Shift, on_delete=models.PROTECT, related_name='work_schedules')
+    # Python weekday numbers: Monday=0 through Sunday=6.
+    working_days = models.JSONField(_('working days'), default=list)
+    is_active = models.BooleanField(_('is active'), default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def clean(self):
+        super().clean()
+        if not isinstance(self.working_days, list) or any(
+            not isinstance(day, int) or day < 0 or day > 6 for day in self.working_days
+        ):
+            from django.core.exceptions import ValidationError
+            raise ValidationError({'working_days': 'Working days must be a list of weekday numbers from 0 to 6.'})
+
+    def __str__(self):
+        return f'{self.name} ({self.code})'
+
+
+class EmployeeScheduleAssignment(models.Model):
+    employee = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='schedule_assignments', verbose_name=_('employee'),
+    )
+    work_schedule = models.ForeignKey(
+        WorkSchedule, on_delete=models.PROTECT,
+        related_name='employee_assignments', verbose_name=_('work schedule'),
+    )
+    effective_from = models.DateField(_('effective from'), db_index=True)
+    effective_to = models.DateField(_('effective to'), null=True, blank=True, db_index=True)
+    assigned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name='created_schedule_assignments', verbose_name=_('assigned by'),
+    )
+    notes = models.TextField(_('notes'), blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-effective_from', '-created_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(effective_to__isnull=True) | models.Q(effective_to__gte=models.F('effective_from')),
+                name='schedule_assignment_valid_date_range',
+            ),
+        ]
+        indexes = [models.Index(fields=['employee', '-effective_from'], name='att_sched_emp_effective_idx')]
+
+    def clean(self):
+        super().clean()
+        if self.effective_to and self.effective_to < self.effective_from:
+            from django.core.exceptions import ValidationError
+            raise ValidationError({'effective_to': 'Effective end date cannot be before the start date.'})
+
+    def __str__(self):
+        return f'{self.employee.full_name} - {self.work_schedule.name} from {self.effective_from}'
+
+
 class AttendanceRecord(models.Model):
     class Status(models.TextChoices):
         PRESENT = 'PRESENT', _('Present')

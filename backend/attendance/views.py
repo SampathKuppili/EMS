@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 
 from accounts.models import User
 from accounts.permissions import IsAdminOrHR, IsOwnerOrManagerOrAdmin
-from .models import AttendanceRecord
+from .models import AttendanceRecord, EmployeeScheduleAssignment, Shift, WorkSchedule
 from .serializers import (
     AttendanceRecordSerializer,
     TodayAttendanceStatusSerializer,
@@ -20,6 +20,9 @@ from .serializers import (
     CheckOutActionSerializer,
     AutoClassifyRequestSerializer,
     AttendanceSummarySerializer,
+    EmployeeScheduleAssignmentSerializer,
+    ShiftSerializer,
+    WorkScheduleSerializer,
 )
 from .services import (
     get_today_attendance_status,
@@ -27,6 +30,64 @@ from .services import (
     check_out_employee,
     auto_classify_absences_for_date,
 )
+
+
+class ShiftViewSet(viewsets.ModelViewSet):
+    queryset = Shift.objects.all()
+    serializer_class = ShiftSerializer
+    filterset_fields = ['is_active', 'is_overnight']
+    search_fields = ['name', 'code']
+
+    def get_queryset(self):
+        if self.request.user.is_admin_or_hr:
+            return Shift.objects.all()
+        return Shift.objects.filter(is_active=True)
+
+    def get_permissions(self):
+        if self.action in ['list', 'retrieve']:
+            return [permissions.IsAuthenticated()]
+        return [permissions.IsAuthenticated(), IsAdminOrHR()]
+
+
+class WorkScheduleViewSet(viewsets.ModelViewSet):
+    queryset = WorkSchedule.objects.select_related('shift').all()
+    serializer_class = WorkScheduleSerializer
+    filterset_fields = ['is_active', 'shift']
+    search_fields = ['name', 'code']
+
+    def get_queryset(self):
+        if self.request.user.is_admin_or_hr:
+            return self.queryset
+        return self.queryset.filter(is_active=True)
+
+    def get_permissions(self):
+        if self.action in ['list', 'retrieve']:
+            return [permissions.IsAuthenticated()]
+        return [permissions.IsAuthenticated(), IsAdminOrHR()]
+
+
+class EmployeeScheduleAssignmentViewSet(viewsets.ModelViewSet):
+    serializer_class = EmployeeScheduleAssignmentSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    filterset_fields = ['employee', 'work_schedule', 'effective_from', 'effective_to']
+    search_fields = ['employee__first_name', 'employee__last_name', 'employee__email', 'work_schedule__name']
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = EmployeeScheduleAssignment.objects.select_related(
+            'employee', 'work_schedule', 'work_schedule__shift', 'assigned_by',
+        )
+        if user.is_admin_or_hr:
+            return qs
+        return qs.filter(Q(employee=user) | Q(employee__profile__manager=user))
+
+    def get_permissions(self):
+        if self.action in ['create', 'update', 'partial_update', 'destroy']:
+            return [permissions.IsAuthenticated(), IsAdminOrHR()]
+        return [permissions.IsAuthenticated()]
+
+    def perform_create(self, serializer):
+        serializer.save(assigned_by=self.request.user)
 
 
 def get_client_ip(request) -> str:
@@ -64,6 +125,8 @@ class TodayAttendanceView(APIView):
             "is_on_leave": status_data["is_on_leave"],
             "leave_name": status_data["leave_name"],
             "is_half_day_leave": status_data["is_half_day_leave"],
+            "schedule_name": status_data.get("schedule_name"),
+            "shift_name": status_data.get("shift_name"),
             "record": record,
             "elapsed_seconds": elapsed_seconds,
         }

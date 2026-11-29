@@ -10,6 +10,8 @@ staticfiles/
 # Django migrations
 **/migrations/*.py
 !**/migrations/__init__.py
+!backend/organization/migrations/0004_stage1_foundation.py
+!backend/attendance/migrations/0002_stage2_schedules.py
 
 # Environment files
 .env
